@@ -1,3 +1,5 @@
+import type { Season } from '../data/seasons';
+
 // Shared interfaces for the profile data layer.
 // Every component consumes these — no inline string literals in components.
 
@@ -21,6 +23,8 @@ export interface Role {
 /** One workplace; may hold multiple roles held there over time. */
 export interface Experience {
   company: string;
+  /** given more visual weight in the timeline */
+  featured?: boolean;
   location: string;
   roles: Role[];
   /** what the work involved across the workplace */
@@ -39,6 +43,8 @@ export interface Education {
 
 export interface Project {
   name: string;
+  /** shown in full; the rest go in the compact list */
+  featured?: boolean;
   period: string;
   /** tech stack tags */
   stack: string[];
@@ -57,18 +63,46 @@ export interface Award {
   description: string;
 }
 
+export interface Greeting {
+  /** BCP 47 language tag */
+  lang: string;
+  text: string;
+}
+
 export interface Profile {
   name: string;
   headline: string;
   /** short specialties line shown after the headline and in the meta description */
   tagline: string;
   location: string;
+  /** per season: text alternative for the illustration, and the season button's label */
+  seasons: Record<Season, { scene: string; button: string }>;
+  /** accessible name of the portrait button */
+  portraitLabel: string;
+  /** line above the portrait, in rotation order; screen readers get the first */
+  greetings: Greeting[];
+  /** headings, button labels and announcements */
+  ui: Record<
+    | 'menu'
+    | 'contact'
+    | 'copied'
+    | 'toTop'
+    | 'about'
+    | 'experience'
+    | 'education'
+    | 'spokenLanguages'
+    | 'resume'
+    | 'projects'
+    | 'otherProjects',
+    string
+  >;
   about: string;
   /** path to the downloadable resume in /public */
   resumeUrl: string;
   experience: Experience[];
   education: Education[];
   skills: SkillGroup[];
+  spokenLanguages: string[];
   projects: Project[];
   awards: Award[];
   links: Link[];

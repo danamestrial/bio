@@ -15,7 +15,19 @@ Experience is grouped by workplace: one `Experience` entry per company, with `ro
 
 ## Styling
 
-Tailwind v4 via `@tailwindcss/vite`. Design tokens are CSS variables in `src/styles/global.css` under `@theme` (e.g. `--color-accent`), exposed as utilities like `text-accent`. No inline styles.
+Tailwind v4 via `@tailwindcss/vite`. Design tokens are CSS variables in `src/styles/global.css` under `@theme` (e.g. `--color-accent`), exposed as utilities like `text-accent`. No inline styles (CSS custom properties for per-item values are the one exception).
+
+## Home scene
+
+The page is an illustrated landscape, `src/components/Scene.astro` (inline SVG layers). Parallax strength per layer is the `depth` table at the top of that file; `.layer` bleeds 32px/16px past the viewport, so keep depths below 32.
+
+It has four seasons, set by `data-season` on `<html>`: an inline head script picks it from the visitor's month (`src/data/seasons.ts`, check with `node src/data/seasons.check.ts`), and `SeasonButton.astro` cycles it without persisting. Spring is the `@theme` palette; other seasons override tokens in `global.css`. Shapes that belong to some seasons only carry `data-in="summer autumn"`.
+
+The scene is a fixed backdrop behind a normally scrolling page: a 100svh first screen, then `AboutSection`, `ProjectsSection` (shell: `Section.astro`) and `Footer`. `src/scripts/motion.ts` is the only animation loop: mouse and scroll parallax, the opacity of `#veil` (the blur over the scene) and the portrait shrinking into its dock; its constants are at the top. The veil's look is `--veil-blur/-dim/-tint` in `global.css`. Never animate a blur radius. Shapes at the bottom edge need the soil rects in the foreground layer, because scrolling lifts it.
+
+`PortraitButton.astro` is a sticky zero-height line carrying the portrait. Its menu holds both arcs: links to the sections on the left, `ContactLinks.astro` on the right. Mouse hover opens it, a click pins it, tap and Enter toggle it; once scrolled, the portrait leads back to the top instead. Sizes are `--portrait-size`, `--dock-size` and `--arc` in `global.css`, the angle between items is `STEP` in each file, and `.orbit` in `global.css` is the show/hide animation. Controls share the pale `frost` / `glass` utilities there. `Avatar.astro` is the owner's portrait. Fuji is offset to clear the button via `.fuji` in `Scene.astro` (one value per aspect ratio).
+
+`Greeting.astro` is the line above the portrait, rotating through `profile.greetings`; speed and hold are the constants at the top of its script.
 
 ## SEO / deploy
 

@@ -1,0 +1,132 @@
+---
+// One-line greeting above the portrait that melts from language to language.
+import type { Greeting } from '../types/profile';
+
+interface Props {
+  greetings: Greeting[];
+}
+const { greetings } = Astro.props;
+// Graphemes, not code points: Thai vowels and tone marks stay on their consonant.
+const letters = ({ lang, text }: Greeting) =>
+  [...new Intl.Segmenter(lang, { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
+---
+
+<p class="sr-only" lang={greetings[0].lang}>{greetings[0].text}</p>
+
+<!-- The lines are stacked and never move; only the pill behind them changes width. -->
+<div id="greeting" class="greeting pointer-events-none absolute inset-x-0 grid place-items-center whitespace-pre text-ink select-none" aria-hidden="true">
+  <!-- Its own hidden text sizes the pill until the script takes over. -->
+  <div data-pill class="pill frost pointer-events-auto -z-10 box-content overflow-hidden px-[1.1em] py-[.2em] text-transparent motion-reduce:transition-none!">{greetings[0].text}</div>
+  {
+    greetings.map((g, i) => (
+      <div class="line" lang={g.lang} data-line data-on={i === 0 ? '' : undefined}>
+        {letters(g).map((c) => <span class="inline-block">{c}</span>)}
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .greeting {
+    bottom: calc(var(--portrait-size) / 2 + max(0.8em, 18px));
+    /* Thai, Japanese and Chinese glyphs come from the system, chosen by `lang`. */
+    font: 500 clamp(16px, 2.3vmin, 23px) / 1.7 ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  }
+  .greeting > * {
+    grid-area: 1 / 1;
+  }
+  .pill {
+    transition: width 800ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .line {
+    opacity: 0;
+  }
+  /* Apple's Thai face has no medium and would jump to bold. */
+  .line:lang(th) {
+    font-weight: 400;
+  }
+  .line[data-on] {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  const HOLD_MS = 3500; // rest on each language
+  const SWEEP_MS = 380; // left edge to right edge, about 25ms a letter
+  const OUT_MS = 220;
+  const IN_MS = 340;
+  const LAG_MS = 170; // how far the new letters trail the old
+
+  const root = document.querySelector<HTMLElement>('#greeting')!;
+  const pill = root.querySelector<HTMLElement>('[data-pill]')!;
+  const lines = [...root.querySelectorAll<HTMLElement>('[data-line]')];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let current = 0;
+  let timer = 0;
+  let running: Animation[] = [];
+
+  /** Fit the pill to the current line; under reduced motion, once to the longest. */
+  function fit() {
+    const width = Math.max(...(reduced.matches ? lines : [lines[current]]).map((l) => l.offsetWidth));
+    // Shrink late, so the old text is gone before the edges close in.
+    pill.style.transitionDelay = width < pill.clientWidth - parseFloat(getComputedStyle(pill).paddingLeft) * 2 ? '200ms' : '0ms';
+    // em, so it survives a resize
+    pill.style.width = `${width / parseFloat(getComputedStyle(root).fontSize)}em`;
+  }
+
+  function ripple(from: HTMLElement, to: HTMLElement) {
+    const left = Math.min(from.offsetLeft, to.offsetLeft);
+    const width = Math.max(from.offsetWidth, to.offsetWidth);
+    const move = (line: HTMLElement, frames: Keyframe[], duration: number, lag: number) =>
+      ([...line.children] as HTMLElement[]).map((el) =>
+        el.animate(frames, {
+          duration,
+          // By position, not index, so both languages change at the same spot.
+          delay: lag + ((el.offsetLeft - left) / width) * SWEEP_MS,
+          easing: 'cubic-bezier(.2,.6,.3,1)',
+          fill: 'both',
+        }),
+      );
+    return [
+      ...move(from, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-.3em)' }], OUT_MS, 0),
+      ...move(to, [{ opacity: 0, transform: 'translateY(.3em)' }, { opacity: 1, transform: 'none' }], IN_MS, LAG_MS),
+    ];
+  }
+
+  const crossfade = (from: HTMLElement, to: HTMLElement) => [
+    from.animate({ opacity: [1, 0] }, { duration: 600, fill: 'both' }),
+    to.animate({ opacity: [0, 1] }, { duration: 600, fill: 'both' }),
+  ];
+
+  async function next() {
+    const from = lines[current];
+    current = (current + 1) % lines.length;
+    const to = lines[current];
+    running = (reduced.matches ? crossfade : ripple)(from, to);
+    to.dataset.on = '';
+    fit();
+    await Promise.all(running.map((a) => a.finished));
+    delete from.dataset.on;
+    for (const a of running) a.cancel();
+    running = [];
+    rest();
+  }
+
+  /** Start the hold afresh, unless something is keeping the line still. */
+  function rest() {
+    clearTimeout(timer);
+    if (running.length || document.hidden || pill.matches(':hover')) return;
+    timer = window.setTimeout(next, HOLD_MS);
+  }
+
+  pill.addEventListener('pointerenter', () => clearTimeout(timer));
+  pill.addEventListener('pointerleave', rest);
+  document.addEventListener('visibilitychange', rest);
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) for (const a of running) a.finish();
+    fit();
+  });
+  fit();
+  rest();
+</script>

@@ -1,0 +1,838 @@
+---
+import Canopy from './Canopy.astro';
+import Pagoda from './Pagoda.astro';
+import type { Season } from '../data/seasons';
+
+// Seasons: colours come from the palette overrides in global.css; shapes that
+// belong to some seasons only carry data-in="...", and are display:none otherwise.
+interface Props {
+  labels: Record<Season, string>;
+}
+const { labels } = Astro.props;
+
+// Parallax: max horizontal shift in px per layer, vertical is half of it.
+// `.layer` bleeds 32px / 16px past the viewport, so keep these below 32.
+// Scrolling also lifts each layer in proportion (LIFT in scripts/motion.ts).
+const depth = {
+  sun: 2,
+  clouds: 4,
+  fuji: 5,
+  ridges: 7,
+  hills: 10,
+  lake: 13,
+  petalsFar: 15,
+  near: 18,
+  foreground: 24,
+  petalsNear: 28,
+};
+
+// Every layer shares this frame: 1920x1080 units, anchored bottom-centre.
+// A phone only sees x 710-1210; ultrawide only sees y > 270.
+const frame = { class: 'layer', viewBox: '0 0 1920 1080', preserveAspectRatio: 'xMidYMax slice' };
+
+const bush: [string, string, string] = ['fill-pine', 'fill-leaf-shade', 'fill-leaf'];
+const deep: [string, string, string] = ['fill-bloom-deep', 'fill-bloom-shade', 'fill-bloom'];
+
+// Flat-bottomed cloud as one path (clipPath cannot <use> a group): a pill plus round puffs [x, height, r].
+const cloud = (w: number, h: number, puffs: number[][]) =>
+  `M${h / 2} 0a${h / 2} ${h / 2} 0 0 1 0 ${-h}H${w - h / 2}a${h / 2} ${h / 2} 0 0 1 0 ${h}Z` +
+  puffs.map(([x, y, r]) => `M${x - r} ${-y}a${r} ${r} 0 0 1 ${2 * r} 0V${-h / 2}h${-2 * r}Z`).join('');
+
+const snow: [string, string, string] = ['fill-snow-shade', 'fill-bank-lit', 'fill-snow'];
+const hydrangea: [string, string, string] = ['fill-hydra-shade', 'fill-hydra', 'fill-hydra-lit'];
+const gold: [string, string, string] = ['fill-gold-shade', 'fill-gold', 'fill-gold-lit'];
+
+// Bare limbs of the two near trees (autumn, winter): [stroke width, path]
+const limbsLeft: [number, string][] = [
+  [22, 'M162 676Q110 620 96 540'], [14, 'M98 548Q80 470 110 390'], [12, 'M112 610Q50 590 10 540'],
+  [8, 'M30 562Q-10 560 -50 570'], [9, 'M92 500Q40 470 30 410'], [7, 'M104 430Q140 390 134 340'],
+  [20, 'M252 748Q262 640 226 540'], [13, 'M230 556Q206 470 232 380'], [8, 'M222 460Q180 420 176 370'],
+  [8, 'M226 420Q262 380 268 330'], [10, 'M244 600Q290 560 296 500'], [6, 'M292 520Q320 480 312 430'],
+  [22, 'M340 644Q390 590 400 520'], [13, 'M400 530Q404 460 370 400'], [8, 'M384 440Q356 410 352 364'],
+  [10, 'M396 556Q450 530 480 480'], [7, 'M452 524Q500 520 530 500'], [7, 'M402 490Q440 450 440 400'],
+  [9, 'M360 620Q430 610 470 620'], [28, 'M161 672h.1'], [28, 'M341 638h.1'], // last two: joints with the trunk
+];
+const limbsRight: [number, string][] = [
+  [22, 'M1622 638Q1570 590 1560 520'], [12, 'M1562 530Q1556 460 1590 400'], [9, 'M1576 570Q1520 560 1484 510'],
+  [7, 'M1500 534Q1470 530 1440 540'], [7, 'M1572 440Q1540 410 1540 360'], [20, 'M1714 716Q1700 600 1712 500'],
+  [13, 'M1710 512Q1716 420 1690 340'], [8, 'M1700 380Q1726 330 1730 280'], [9, 'M1706 560Q1660 520 1650 460'],
+  [7, 'M1654 486Q1630 450 1636 410'], [22, 'M1810 584Q1860 520 1856 440'], [12, 'M1857 450Q1850 370 1880 300'],
+  [8, 'M1864 340Q1840 310 1840 264'], [9, 'M1850 500Q1900 470 1930 410'], [10, 'M1836 556Q1900 560 1960 530'],
+  [7, 'M1854 420Q1810 390 1800 340'], [28, 'M1620 631h.1'], [28, 'M1811 577h.1'],
+];
+
+// Extra snowflakes, winter only: [left %, size px, fall s, delay s]
+const flakes = Array.from({ length: 30 }, (_, i) => [(i * 37) % 104, 5 + ((i * 7) % 6), 12 + ((i * 5) % 9), (i * 11) % 21]);
+
+// Falling petals: [left %, size px, fall s, delay s]
+const petalsFar = [
+  [6, 9, 21, 3], [17, 11, 18, 11], [28, 8, 24, 19], [39, 10, 20, 7], [48, 8, 23, 14],
+  [57, 10, 19, 1], [66, 9, 22, 17], [76, 11, 18, 9], [87, 8, 25, 22], [97, 10, 20, 5],
+];
+const petalsNear = [
+  [11, 17, 14, 2], [24, 15, 16, 9], [36, 19, 13, 12], [53, 16, 15, 6],
+  [64, 14, 17, 14], [79, 18, 13, 4], [92, 16, 15, 11], [104, 19, 14, 7],
+];
+---
+
+<div
+  id="scene"
+  class="scene"
+  role="img"
+  aria-label={labels.spring}
+  data-label-spring={labels.spring}
+  data-label-summer={labels.summer}
+  data-label-autumn={labels.autumn}
+  data-label-winter={labels.winter}
+>
+  <!-- shared shapes -->
+  <svg class="absolute size-0" aria-hidden="true">
+    <defs>
+      <path id="petal" d="M0 0C-9 -7 -10 -19 -4 -23L0 -19L4 -23C10 -19 9 -7 0 0Z"></path>
+      <g id="flower">
+        {[0, 72, 144, 216, 288].map((a) => <use href="#petal" transform={`rotate(${a})`} />)}
+        <circle class="fill-accent-lit" r="4.5"></circle>
+      </g>
+      <path id="leaf" d="M0 2C-12 -8 -11 -26 0 -38C11 -26 12 -8 0 2Z"></path>
+      <g id="sprig">
+        <use class="fill-leaf-shade" href="#leaf" transform="rotate(-105)"></use>
+        <use class="fill-leaf-shade" href="#leaf" transform="rotate(100)"></use>
+        <use class="fill-bloom-shade" href="#leaf" transform="rotate(160)"></use>
+        <use class="fill-bloom" href="#leaf" transform="rotate(-52)"></use>
+        <use class="fill-bloom" href="#leaf" transform="rotate(48)"></use>
+        <use class="fill-bloom-lit" href="#leaf" transform="rotate(-4)"></use>
+      </g>
+      <path id="maple" d="M-1 14V4Q-2.9 6.2 -6.8 8.7Q-5.3 4.3 -6.5 3.7Q-10.4 4 -17.8 2.5Q-11.1 -1 -7.2 -2.1Q-13.3 -6.8 -18.4 -15.4Q-9 -11.9 -3.2 -6.8Q-3.9 -16.9 0 -28Q3.9 -16.9 3.2 -6.8Q9 -11.9 18.4 -15.4Q13.3 -6.8 7.2 -2.1Q11.1 -1 17.8 2.5Q10.4 4 6.5 3.7Q5.3 4.3 6.8 8.7Q2.9 6.2 1 4V14Z"></path>
+      <g id="maples">
+        <use class="fill-bloom-shade" href="#maple" transform="translate(-26 12) rotate(-60) scale(1.5)"></use>
+        <use class="fill-gold" href="#maple" transform="translate(28 8) rotate(70) scale(1.4)"></use>
+        <use class="fill-bloom" href="#maple" transform="translate(4 -18) rotate(8) scale(1.6)"></use>
+        <use class="fill-bloom-lit" href="#maple" transform="translate(2 26) rotate(170) scale(1.4)"></use>
+      </g>
+      <g id="snowflake" class="fill-none stroke-snow" stroke-width="2.4" stroke-linecap="round">
+        {[0, 60, 120, 180, 240, 300].map((a) => <path transform={`translate(0 -12) rotate(${a})`} d="M0 0V-11M-3.5 -10L0 -6.5L3.5 -10" />)}
+      </g>
+      <g id="fir">
+        <path class="fill-pine" stroke-linejoin="round" d="M0 -66L15 -40H8L21 -20H12L28 2H-28L-12 -20H-21L-8 -40H-15Z"></path>
+        <path class="fill-snow" d="M0 -68L12 -46Q5 -42 0 -48Q-5 -42 -12 -46ZM-7 -38H7L16 -24Q9 -20 3 -26Q-5 -19 -16 -24ZM-11 -18H11L21 -4Q13 1 5 -5Q-6 2 -21 -4Z"></path>
+      </g>
+      <g id="sunflower">
+        <path class="fill-none stroke-leaf-shade" stroke-width="8" stroke-linecap="round" d="M6 20Q-8 -50 0 -112"></path>
+        <use class="fill-leaf-shade" href="#leaf" transform="translate(-2 -26) rotate(-62) scale(1.5)"></use>
+        <use class="fill-leaf" href="#leaf" transform="translate(-3 -48) rotate(58) scale(1.4)"></use>
+        <g transform="translate(0 -124)">
+          {[15, 45, 75, 105, 135, 165, 195, 225, 255, 285, 315, 345].map((a) => <use class="fill-accent-lit" href="#petal" transform={`rotate(${a}) scale(1.9)`} />)}
+          {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => <use class="fill-lamp" href="#petal" transform={`rotate(${a}) scale(1.6)`} />)}
+          <circle class="fill-bark" r="19"></circle>
+          <circle class="fill-bark-lit" cx="3" cy="-4" r="12"></circle>
+        </g>
+      </g>
+      <g id="plume" class="fill-none" stroke-width="10" stroke-linecap="round">
+        <path class="stroke-gold" d="M2 -4q14 0 20 16M2 -20q13 0 19 15M-2 -36q12 0 18 14M-9 -51q11 0 16 12"></path>
+        <path class="stroke-gold-lit" d="M0 0Q8 -40 -28 -76M0 -2q-16 2 -22 20M2 -18q-18 2 -26 20M0 -34q-18 2 -28 18M-6 -48q-16 0 -26 14M-14 -62q-14 0 -22 10"></path>
+      </g>
+      <g id="pampas">
+        <path class="fill-none stroke-gold-shade" stroke-width="4" stroke-linecap="round" d="M0 20Q-4 -80 12 -150M-8 20Q-22 -60 -44 -104M8 20Q26 -50 56 -92"></path>
+        <use href="#plume" transform="translate(12 -146)"></use>
+        <use href="#plume" transform="translate(-44 -102) rotate(-14) scale(.85)"></use>
+        <use href="#plume" transform="translate(56 -90) rotate(14) scale(-.85 .85)"></use>
+      </g>
+      <path id="snow-pad" d="M-30 2Q-32 -12 -16 -14Q-6 -24 8 -17Q26 -18 30 2Q14 7 0 3Q-16 8 -30 2Z"></path>
+      <path id="sparkle" d="M0 -10Q1.5 -1.5 10 0Q1.5 1.5 0 10Q-1.5 1.5 -10 0Q-1.5 -1.5 0 -10Z"></path>
+      <path id="bird" d="M-14 -5Q-6 -9 0 0Q6 -9 14 -5Q6 -5 0 5Q-6 -5 -14 -5Z"></path>
+      <path id="tuft" d="M-22 4Q-24 -22 -40 -36Q-16 -26 -12 -6Q-14 -40 -22 -60Q-2 -40 -1 -10Q4 -48 18 -70Q14 -38 10 -8Q20 -30 40 -40Q24 -20 22 4Z"></path>
+    </defs>
+  </svg>
+
+  <!-- 1. sky (static) -->
+  <svg {...frame}>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--color-sky-plum)"></stop>
+      <stop offset=".24" stop-color="var(--color-sky-magenta)"></stop>
+      <stop offset=".45" stop-color="var(--color-sky-coral)"></stop>
+      <stop offset=".6" stop-color="var(--color-sky-orange)"></stop>
+      <stop offset=".72" stop-color="var(--color-sky-apricot)"></stop>
+    </linearGradient>
+    <rect width="1920" height="1080" fill="url(#sky)"></rect>
+    <g class="fill-star" opacity=".7" data-in="spring autumn winter">
+      {[[500, 90, 2.5], [640, 210, 2], [745, 70, 2], [830, 165, 3], [960, 60, 2], [1010, 230, 2], [1120, 110, 2.5], [1175, 200, 2], [1290, 60, 3], [1390, 190, 2], [420, 230, 2], [1500, 120, 2]].map(
+        ([cx, cy, r]) => <circle cx={cx} cy={cy} r={r} />
+      )}
+      {[[735, 130, 0.9], [1060, 160, 0.7], [1190, 45, 1], [560, 150, 0.8], [1450, 60, 0.8]].map(([x, y, s]) => (
+        <use href="#sparkle" transform={`translate(${x} ${y}) scale(${s})`} />
+      ))}
+    </g>
+  </svg>
+
+  <!-- 2. sun -->
+  <svg {...frame} data-depth={depth.sun}>
+    <g class="sun"><g transform="translate(1072 436)">
+      <circle class="fill-halo" r="400" opacity=".16"></circle>
+      <circle class="fill-halo" r="290" opacity=".26"></circle>
+      <circle class="fill-halo-near" r="205" opacity=".45"></circle>
+      <circle class="fill-glow" r="146" opacity=".8"></circle>
+      <circle class="fill-sun" r="104"></circle>
+    </g></g>
+  </svg>
+
+  <!-- 3. far clouds, birds -->
+  <svg {...frame} data-depth={depth.clouds}>
+    <defs>
+      <path id="cloud-a" d={cloud(300, 34, [[78, 42, 38], [140, 66, 54], [208, 44, 40]])}></path>
+      <path id="cloud-b" d={cloud(230, 26, [[92, 34, 32], [142, 28, 26]])}></path>
+      <clipPath id="clip-a"><use href="#cloud-a"></use></clipPath>
+      <clipPath id="clip-b"><use href="#cloud-b"></use></clipPath>
+    </defs>
+    <!-- thunderheads / evening streaks -->
+    <g data-in="summer">
+      <Canopy sun={1} tones={['fill-cloud-shade', 'fill-cloud', 'fill-white']} puffs={[[380, 700, 90], [480, 650, 110], [620, 690, 100], [430, 560, 84], [540, 540, 96], [500, 440, 78], [580, 430, 62], [536, 366, 50], [720, 720, 66]]} />
+      <Canopy sun={-1} tones={['fill-cloud-shade', 'fill-cloud', 'fill-white']} puffs={[[1230, 720, 60], [1330, 680, 90], [1470, 640, 116], [1610, 670, 100], [1420, 530, 84], [1520, 510, 90], [1590, 560, 70], [1476, 420, 64], [1540, 410, 50]]} />
+    </g>
+    <g class="fill-cloud" data-in="autumn">
+      {[[330, 420, 330, 16], [420, 448, 250, 14], [300, 474, 190, 12], [560, 392, 150, 10], [700, 330, 180, 10], [1220, 330, 260, 14], [1300, 356, 330, 16], [1210, 384, 200, 12], [1500, 306, 220, 10], [1180, 520, 150, 10], [600, 520, 130, 10], [90, 340, 220, 12]].map(
+        ([x, y, w, h]) => <rect x={x} y={y} width={w} height={h} rx={h / 2} />
+      )}
+    </g>
+    <g data-in="spring winter">
+    {[
+      ['a', 420, 430, 0.8, 0.8],
+      ['b', 804, 326, 0.8, 0.9],
+      ['a', 1500, 420, -0.8, 0.8],
+      ['b', 1690, 330, -1, 1],
+      ['b', 200, 350, 1.1, 1.1],
+      ['b', 1290, 505, -0.7, 0.7],
+    ].map(([id, x, y, sx, sy]) => (
+      <g transform={`translate(${x} ${y}) scale(${sx} ${sy})`}>
+        <use class="fill-cloud-shade" href={`#cloud-${id}`} />
+        <g clip-path={`url(#clip-${id})`}>
+          <use class="fill-cloud" href={`#cloud-${id}`} x="7" y="-16" />
+        </g>
+      </g>
+    ))}
+    </g>
+    <g class="fill-star" data-in="autumn">
+      <!-- geese heading south -->
+      {[[640, 300, 0.8], [668, 284, 0.75], [696, 270, 0.7], [724, 258, 0.65], [664, 316, 0.72], [692, 328, 0.65], [722, 338, 0.6]].map(
+        ([x, y, s]) => <use href="#bird" transform={`translate(${x + 60} ${y - 10}) rotate(-8) scale(${s})`} />
+      )}
+    </g>
+    <g class="fill-sky-plum" data-in="spring summer">
+      {[[730, 350, 0.9, -6], [766, 334, 0.7, 8], [698, 326, 0.6, 0], [1235, 338, 0.7, 6], [1262, 352, 0.5, -8]].map(
+        ([x, y, s, r]) => <use href="#bird" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />
+      )}
+    </g>
+  </svg>
+
+  <!-- 4. Mt Fuji -->
+  <svg {...frame} data-depth={depth.fuji}>
+    <defs>
+      <clipPath id="fuji">
+        <path d="M180 810C560 770 735 610 846 414Q853 402 866 409L884 402Q900 415 917 404L938 401Q953 400 961 414C1072 600 1250 765 1640 810Z"></path>
+      </clipPath>
+      <clipPath id="fuji-shadow">
+        <path d="M100 380H912L926 440L900 486L932 548L884 612L920 676L850 740L880 820H100Z"></path>
+      </clipPath>
+      <path
+        id="snow"
+        stroke-width="8"
+        stroke-linejoin="round"
+        d="M700 380H1120V590L1062 566L1040 548L1022 592L990 536L964 622L934 552L908 604L884 548L858 640L834 556L806 598L790 552L760 590L700 600Z"
+      ></path>
+      <path id="snow-autumn" stroke-width="6" stroke-linejoin="round" d="M700 380H1120V470L1000 462L982 474L964 452L944 492L926 456L906 478L884 452L864 486L846 456L828 468L700 470Z"></path>
+      <path id="snow-winter" stroke-width="8" stroke-linejoin="round" d="M400 380H1420V800L1260 780L1212 748L1190 796L1140 720L1112 784L1072 702L1040 816L1002 720L968 780L936 716L900 836L866 730L834 792L800 720L766 822L728 732L694 786L656 742L610 792L400 810Z"></path>
+      <path id="gullies" d="M880 440L896 452L872 540L884 600L846 700L854 600L838 560ZM800 500L812 520L772 610L776 660L720 740L744 640L738 610ZM968 450L960 470L996 540L990 590L1040 700L1020 590L1026 560ZM1040 560L1036 584L1090 650L1092 690L1160 760L1122 670L1120 650Z"></path>
+      <linearGradient id="mist" x2="0" y2="1">
+        <stop offset=".45" stop-color="var(--color-mist)" stop-opacity="0"></stop>
+        <stop offset=".92" stop-color="var(--color-mist)" stop-opacity=".75"></stop>
+      </linearGradient>
+    </defs>
+    <g class="fuji">
+    <g clip-path="url(#fuji)">
+      <rect class="fill-fuji" x="100" y="380" width="1600" height="440"></rect>
+      <g class="fill-snow stroke-snow">
+        <use href="#snow" data-in="spring"></use>
+        <use href="#snow-autumn" data-in="autumn"></use>
+        <use href="#snow-winter" data-in="winter"></use>
+      </g>
+      <g clip-path="url(#fuji-shadow)">
+        <rect class="fill-fuji-shade" x="100" y="380" width="1600" height="440"></rect>
+        <g class="fill-snow-shade stroke-snow-shade">
+          <use href="#snow" data-in="spring"></use>
+          <use href="#snow-autumn" data-in="autumn"></use>
+          <use href="#snow-winter" data-in="winter"></use>
+        </g>
+      </g>
+      <use class="fill-fuji-gully" href="#gullies" data-in="summer winter"></use>
+      <rect x="100" y="380" width="1600" height="440" fill="url(#mist)"></rect>
+    </g>
+    </g>
+  </svg>
+
+  <!-- 5. misty ridges -->
+  <svg {...frame} data-depth={depth.ridges}>
+    <path class="fill-ridge-far" d="M0 640Q120 590 250 640T480 670Q600 640 720 700T930 722Q1040 690 1150 712T1380 660Q1500 610 1640 640T1920 600V820H0Z"></path>
+    <path class="fill-ridge-near" d="M0 700Q160 650 330 700T640 736Q760 716 870 742T1090 742Q1200 716 1310 726T1600 680Q1760 640 1920 690V830H0Z"></path>
+  </svg>
+
+  <!-- 6. hills, village, pagoda -->
+  <svg {...frame} data-depth={depth.hills}>
+    <g class="hill-left">
+      <path class="fill-leaf-shade" d="M-500 660Q-200 600 60 630T420 690T740 772L760 800H-500Z"></path>
+      <path class="fill-leaf" d="M-500 700Q0 640 250 672Q420 690 560 734Q660 764 748 772L760 800H200Q330 760 250 730T-500 740Z"></path>
+      <path class="fill-leaf-lit" d="M330 684Q480 706 590 742Q670 766 748 772Q640 776 560 756Q470 722 330 684Z"></path>
+      <g data-in="spring summer autumn">
+        <Canopy sun={1} tones={bush} puffs={[[338, 690, 24], [370, 700, 20], [306, 688, 18]]} />
+        <Canopy sun={1} puffs={[[420, 706, 22], [448, 714, 18], [396, 716, 16]]} />
+      </g>
+      <g data-in="winter">
+        {[[300, 694, 0.9], [336, 702, 1.1], [376, 706, 0.8], [408, 716, 1]].map(([x, y, s]) => <use href="#fir" transform={`translate(${x} ${y}) scale(${s})`} />)}
+      </g>
+      <!-- village -->
+      {[[494, 744, 1], [562, 758, 0.8], [440, 752, 0.75], [628, 768, 0.62]].map(([x, y, s]) => (
+        <g transform={`translate(${x} ${y}) scale(${s})`}>
+          <rect class="fill-snow-shade" x="-26" y="-24" width="52" height="26" />
+          <rect class="fill-snow" x="4" y="-24" width="22" height="26" />
+          <rect class="fill-lamp" x="-18" y="-15" width="12" height="11" rx="1.5" />
+          <rect class="fill-accent-lit" x="9" y="-15" width="11" height="17" rx="1.5" />
+          <path class="fill-roof" d="M-40 -20Q-22 -30 -16 -48H16Q22 -30 40 -20Z" />
+          <path class="fill-roof-lit" d="M2 -20Q12 -34 12 -48H16Q22 -30 40 -20Z" />
+          <path class="fill-snow" data-in="winter" d="M-39 -22Q-21 -32 -17 -52Q0 -58 17 -52Q21 -32 39 -22Q29 -20 23 -28Q14 -20 8 -29Q0 -20 -8 -29Q-16 -21 -23 -28Q-29 -20 -39 -22Z" />
+        </g>
+      ))}
+      <g data-in="spring summer autumn">
+        <Canopy sun={1} puffs={[[528, 758, 14], [544, 764, 11], [514, 765, 10]]} />
+        <Canopy sun={1} puffs={[[598, 770, 13], [612, 774, 9]]} />
+        <Canopy sun={1} puffs={[[668, 774, 11], [682, 777, 8], [656, 778, 8]]} />
+      </g>
+    </g>
+
+    <g class="hill-right">
+      <path class="fill-leaf-shade" d="M2420 600Q2000 560 1700 640Q1560 684 1420 680Q1290 684 1220 738Q1180 766 1130 774V800H2420Z"></path>
+      <path class="fill-leaf" d="M1130 774Q1180 766 1220 738Q1290 684 1420 680Q1500 682 1560 670Q1480 720 1500 760L1520 800H1130Z"></path>
+      <path class="fill-leaf-lit" d="M1130 774Q1180 766 1220 738Q1290 684 1420 680Q1300 704 1262 744Q1220 776 1130 774Z"></path>
+      <g data-in="spring summer autumn">
+        <Canopy sun={-1} tones={bush} puffs={[[1500, 652, 34], [1545, 648, 40], [1590, 660, 32]]} />
+        <Canopy sun={-1} puffs={[[1462, 672, 24], [1490, 680, 20], [1440, 682, 16]]} />
+      </g>
+      <g data-in="winter">
+        {[[1482, 684, 1.2], [1520, 676, 1.5], [1562, 674, 1.3], [1604, 668, 1.6], [1650, 660, 1.2]].map(([x, y, s]) => <use href="#fir" transform={`translate(${x} ${y}) scale(${s})`} />)}
+      </g>
+      <g transform="translate(1366 682) scale(.88)"><Pagoda /></g>
+      <g data-in="winter">
+        {[[1262, 744, 0.8], [1290, 726, 1], [1448, 730, 1.1], [1482, 744, 0.8], [1212, 768, 0.55], [1340, 752, 0.6]].map(([x, y, s]) => <use href="#fir" transform={`translate(${x} ${y}) scale(${s})`} />)}
+      </g>
+      <g data-in="spring summer autumn">
+        <Canopy sun={-1} puffs={[[1276, 700, 20], [1300, 694, 24], [1254, 714, 15]]} />
+        <Canopy sun={-1} puffs={[[1440, 712, 24], [1470, 720, 20], [1414, 722, 17]]} />
+        <Canopy sun={-1} tones={bush} puffs={[[1340, 734, 18], [1364, 738, 15], [1320, 742, 12]]} />
+        <Canopy sun={-1} puffs={[[1216, 758, 13], [1232, 762, 10], [1202, 766, 9]]} />
+      </g>
+    </g>
+  </svg>
+
+  <!-- 7. lake, torii -->
+  <svg {...frame} data-depth={depth.lake}>
+    <defs>
+      <linearGradient id="water" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--color-water-far)"></stop>
+        <stop offset=".34" stop-color="var(--color-water-mid)"></stop>
+        <stop offset=".85" stop-color="var(--color-water-near)"></stop>
+      </linearGradient>
+      <g id="torii">
+        <!-- pillars, leaning in -->
+        <path class="fill-accent" d="M-82 0L-68 -170H-52L-60 0ZM60 0L52 -170H68L82 0Z"></path>
+        <path class="fill-accent-lit" d="M-67 0L-57 -170H-52L-60 0ZM75 0L63 -170H68L82 0Z"></path>
+        <path class="fill-ink" d="M-84 2L-82 -20H-60L-59 2ZM59 2L60 -20H82L84 2Z"></path>
+        <!-- nuki and centre strut -->
+        <path class="fill-accent" d="M-98 -140H98V-124H-98Z"></path>
+        <path class="fill-accent-shade" d="M-98 -128H98V-124H-98Z"></path>
+        <path class="fill-accent-shade" d="M-9 -172H9V-140H-9Z"></path>
+        <path class="fill-lamp" d="M-6 -168H6V-146H-6Z"></path>
+        <!-- shimaki, then the dark curved kasagi -->
+        <path class="fill-accent" d="M-116 -188Q0 -176 116 -188L111 -168Q0 -160 -111 -168Z"></path>
+        <path class="fill-accent-shade" d="M-112 -173Q0 -165 112 -173L111 -168Q0 -160 -111 -168Z"></path>
+        <path class="fill-ink" d="M-136 -210Q-70 -194 0 -194T136 -210L126 -187Q60 -178 0 -178T-126 -187Z"></path>
+        <path class="fill-accent-lit" d="M-136 -210Q-70 -194 0 -194T136 -210L134 -204Q70 -189 0 -189T-136 -210Z"></path>
+      </g>
+    </defs>
+    <rect y="770" width="1920" height="310" fill="url(#water)"></rect>
+    <rect class="fill-sun" y="768" width="1920" height="4" opacity=".7"></rect>
+
+    <!-- sun reflection -->
+    <g class="fill-sun">
+      {[[1072, 784, 210, 7], [1086, 800, 150, 7], [1058, 817, 190, 8], [1080, 835, 110, 8], [1064, 854, 150, 9], [1084, 874, 80, 9], [1066, 896, 104, 10], [1078, 920, 52, 10], [1070, 946, 66, 11]].map(
+        ([cx, y, w, h], i) => <rect x={cx - w / 2} y={y} width={w} height={h} rx={h / 2} opacity={1 - i * 0.07} />
+      )}
+    </g>
+    <!-- ripples -->
+    <g class="fill-water-far" opacity=".45">
+      {[[300, 806, 160, 5], [520, 830, 110, 5], [700, 812, 90, 5], [640, 872, 130, 6], [1290, 812, 120, 5], [1240, 858, 90, 6], [1210, 918, 110, 7], [560, 930, 150, 7], [700, 962, 90, 7], [980, 974, 120, 8]].map(
+        ([x, y, w, h]) => <rect x={x} y={y} width={w} height={h} rx={h / 2} />
+      )}
+    </g>
+
+    <g class="torii">
+    <g transform="translate(872 900)">
+      <use href="#torii" transform="scale(1.1 -.66)" opacity=".5"></use>
+      <g class="fill-water-mid">
+        <rect x="-130" y="22" width="120" height="5" rx="2.5"></rect>
+        <rect x="20" y="40" width="110" height="5" rx="2.5"></rect>
+        <rect x="-110" y="60" width="90" height="6" rx="3"></rect>
+        <rect x="-20" y="84" width="140" height="6" rx="3"></rect>
+        <rect x="-140" y="104" width="150" height="6" rx="3"></rect>
+      </g>
+      <g class="fill-water-far" opacity=".8">
+        <ellipse cx="-78" cy="1" rx="24" ry="5"></ellipse>
+        <ellipse cx="78" cy="1" rx="24" ry="5"></ellipse>
+      </g>
+      <use href="#torii" transform="scale(1.1)"></use>
+      <g class="fill-snow" transform="scale(1.1)" data-in="winter">
+        <path d="M-137 -207Q-70 -190 0 -190T137 -207Q143 -224 126 -223Q60 -209 0 -209T-126 -223Q-143 -224 -137 -207Z"></path>
+        <path d="M-99 -138Q-103 -149 -92 -149H-72V-138Q-86 -135 -99 -138ZM-49 -138V-148H-10V-138Q-30 -134 -49 -138ZM10 -138V-148H49V-138Q30 -134 10 -138ZM72 -138V-149H92Q103 -149 99 -138Q86 -135 72 -138Z"></path>
+      </g>
+    </g>
+    </g>
+  </svg>
+
+  <div class="layer" data-depth={depth.petalsFar}>
+    {petalsFar.map(([x, size, fall, delay]) => (
+      <svg class="petal fill-bloom" viewBox="-11 -24 22 25" style={`--x:${x};--size:${size}px;--fall:${fall}s;--delay:-${delay}s`}>
+        <use href="#petal" data-in="spring" />
+        <use href="#leaf" data-in="summer" />
+        <use href="#maple" data-in="autumn" />
+        <use href="#snowflake" data-in="winter" />
+      </svg>
+    ))}
+    {flakes.map(([x, size, fall, delay]) => (
+      <svg class="petal flake fill-snow" data-in="winter" viewBox="-6 -6 12 12" style={`--x:${x};--size:${size}px;--fall:${fall}s;--delay:-${delay}s`}><circle r="6" /></svg>
+    ))}
+  </div>
+
+  <!-- 8. near banks -->
+  <svg {...frame} data-depth={depth.near}>
+    <g class="bank-left">
+      <path class="fill-bank-shade" d="M-500 850Q-100 820 180 868Q400 900 520 962Q600 1006 700 1020Q800 1034 860 1080H-500Z"></path>
+      <path class="fill-bank" d="M-500 850Q-100 820 180 868Q400 900 520 962Q600 1006 700 1020Q520 1024 430 984Q300 930 100 920T-500 910Z"></path>
+      <path class="fill-bank-lit" d="M-500 850Q-100 820 180 868Q400 900 520 962Q600 1006 700 1020Q560 1008 480 962Q360 904 160 884T-500 866Z"></path>
+      <!-- tree -->
+      <path class="fill-bark" d="M186 912Q232 868 226 800Q220 742 150 680L172 664Q232 712 250 752Q262 700 330 630L352 646Q292 716 288 790Q286 870 336 916Q262 896 186 912Z"></path>
+      <path class="fill-bark-lit" d="M352 646Q292 716 288 790Q286 870 336 916L306 908Q264 864 270 786Q276 708 340 637Z"></path>
+      <g data-in="spring">
+        <Canopy sun={1} tones={deep} puffs={[[60, 520, 66], [170, 640, 70], [300, 690, 50], [400, 580, 84], [330, 420, 70]]} />
+        <Canopy sun={1} puffs={[[140, 500, 88], [236, 424, 98], [330, 488, 82]]} />
+        <Canopy sun={1} puffs={[[416, 524, 46], [456, 562, 40], [392, 560, 36]]} />
+        <Canopy sun={1} puffs={[[52, 596, 76], [130, 632, 70], [-20, 640, 60]]} />
+        <Canopy sun={1} puffs={[[372, 640, 62], [446, 652, 50], [316, 664, 46]]} />
+        <Canopy sun={1} puffs={[[200, 566, 70], [268, 590, 56], [146, 596, 48]]} />
+        <Canopy sun={1} puffs={[[150, 456, 40], [190, 440, 34], [116, 470, 28]]} />
+        <g class="fill-snow">
+          {[[300, 400, 0.7, 10], [404, 520, 0.6, 40], [180, 470, 0.6, 20], [270, 536, 0.75, 0], [90, 580, 0.65, 30], [410, 624, 0.6, 15], [332, 572, 0.5, 50]].map(
+            ([x, y, s, r]) => <use href="#flower" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />
+          )}
+        </g>
+      </g>
+      <g data-in="autumn winter" class="fill-none" stroke-linecap="round">
+        <g class="stroke-snow" transform="translate(0 -7)" data-in="winter">
+          {limbsLeft.map(([w, d]) => <path stroke-width={w} d={d} />)}
+        </g>
+        <g class="stroke-bark">
+          {limbsLeft.map(([w, d]) => <path stroke-width={w} d={d} />)}
+        </g>
+      </g>
+      <g data-in="summer">
+        <Canopy sun={1} tones={deep} puffs={[[110, 500, 104], [250, 440, 120], [400, 510, 96], [320, 660, 84], [120, 660, 84], [-20, 620, 90]]} />
+        <Canopy sun={1} puffs={[[150, 410, 70], [246, 372, 80], [340, 404, 76], [410, 460, 56]]} />
+        <Canopy sun={1} puffs={[[60, 520, 72], [20, 600, 66], [110, 594, 66]]} />
+        <Canopy sun={1} puffs={[[430, 540, 62], [470, 612, 54], [404, 634, 60], [340, 660, 46]]} />
+        <Canopy sun={1} puffs={[[196, 520, 70], [276, 556, 78], [176, 620, 62]]} />
+        <g class="fill-bloom-lit">
+          {[[250, 356, 0.6, 40], [330, 420, 0.6, 70], [120, 470, 0.6, 30], [210, 500, 0.6, 60], [296, 540, 0.6, 20], [440, 560, 0.6, 50], [70, 560, 0.6, 10], [400, 640, 0.6, 80], [170, 600, 0.6, 40]].map(([x, y, s, r]) => <use href="#leaf" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        </g>
+      </g>
+      <g data-in="autumn">
+        <Canopy sun={1} puffs={[[60, 474, 34], [106, 452, 44], [164, 456, 42], [214, 474, 30]]} />
+        <Canopy sun={1} tones={gold} puffs={[[176, 352, 32], [226, 332, 42], [282, 346, 38], [324, 366, 24]]} />
+        <Canopy sun={1} tones={gold} puffs={[[-40, 592, 42], [16, 570, 48], [76, 576, 42], [122, 594, 28]]} />
+        <Canopy sun={1} puffs={[[326, 446, 32], [376, 424, 42], [432, 436, 38], [474, 456, 24]]} />
+        <Canopy sun={1} tones={gold} puffs={[[196, 552, 34], [248, 532, 44], [306, 540, 40], [354, 560, 26]]} />
+        <Canopy sun={1} puffs={[[384, 610, 32], [432, 592, 42], [488, 604, 34], [524, 620, 20]]} />
+        <Canopy sun={1} tones={gold} puffs={[[466, 492, 20], [500, 480, 28], [536, 491, 20]]} />
+        <g class="fill-gold-lit">
+          {[[120, 440, 0.8, 20], [400, 420, 0.8, -30], [450, 590, 0.8, 40]].map(([x, y, s, r]) => <use href="#maple" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        </g>
+        <g class="fill-bloom">
+          {[[240, 330, 0.8, 10], [50, 566, 0.8, -40], [290, 536, 0.8, 30]].map(([x, y, s, r]) => <use href="#maple" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        </g>
+      </g>
+      <g class="fill-snow" data-in="winter">
+        {[[104, 536, 1, -10], [30, 556, 0.8, 12], [240, 552, 1, 8], [392, 540, 1, -14], [214, 452, 0.7, 10], [394, 446, 0.7, 6], [458, 520, 0.8, -16], [100, 446, 0.7, 0], [286, 552, 0.7, -20], [420, 612, 0.8, 2]].map(([x, y, s, r]) => <use href="#snow-pad" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+      </g>
+      <g class="fill-bank-lit" data-in="spring summer autumn">
+        {[[110, 870, 0.6], [400, 922, 0.55], [470, 952, 0.5], [40, 860, 0.5]].map(([x, y, s]) => (
+          <use href="#tuft" transform={`translate(${x} ${y}) scale(${s})`} />
+        ))}
+      </g>
+    </g>
+
+    <g class="bank-right">
+      <path class="fill-bank-shade" d="M2420 820Q2000 800 1720 862Q1520 896 1420 944Q1330 996 1230 1010Q1130 1030 1080 1080H2420Z"></path>
+      <path class="fill-bank" d="M2420 820Q2000 800 1720 862Q1520 896 1420 944Q1330 996 1230 1010Q1400 1020 1510 966Q1640 910 1820 904T2420 900Z"></path>
+      <path class="fill-bank-lit" d="M2420 820Q2000 800 1720 862Q1520 896 1420 944Q1330 996 1230 1010Q1360 1004 1450 950Q1560 904 1740 880T2420 840Z"></path>
+      <!-- tree -->
+      <path class="fill-bark" d="M1652 902Q1706 850 1690 770Q1678 700 1610 640L1630 622Q1694 668 1716 712Q1730 640 1800 570L1822 584Q1758 670 1756 760Q1752 850 1806 898Q1730 880 1652 902Z"></path>
+      <path class="fill-bark-lit" d="M1652 902Q1706 850 1690 770Q1678 700 1610 640L1620 631Q1694 690 1708 764Q1722 850 1690 893Z"></path>
+      <g data-in="spring">
+        <Canopy sun={-1} tones={deep} puffs={[[1600, 470, 66], [1700, 590, 56], [1690, 380, 74], [1840, 540, 80], [1920, 420, 90]]} />
+        <Canopy sun={-1} puffs={[[1648, 430, 66], [1744, 356, 92], [1838, 416, 84]]} />
+        <Canopy sun={-1} puffs={[[1880, 500, 56], [1940, 480, 64]]} />
+        <Canopy sun={-1} puffs={[[1560, 540, 66], [1624, 580, 62], [1520, 584, 44]]} />
+        <Canopy sun={-1} puffs={[[1850, 590, 76], [1930, 620, 70], [1780, 610, 52]]} />
+        <Canopy sun={-1} puffs={[[1694, 500, 60], [1760, 512, 52], [1650, 520, 36]]} />
+        <Canopy sun={-1} puffs={[[1790, 372, 38], [1826, 386, 32], [1758, 388, 26]]} />
+        <g class="fill-snow">
+          {[[1690, 330, 0.7, 10], [1600, 410, 0.65, 40], [1810, 390, 0.6, 20], [1668, 470, 0.7, 0], [1540, 520, 0.6, 30], [1820, 560, 0.65, 15], [1600, 560, 0.5, 50]].map(
+            ([x, y, s, r]) => <use href="#flower" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />
+          )}
+        </g>
+      </g>
+      <g data-in="autumn winter" class="fill-none" stroke-linecap="round">
+        <g class="stroke-snow" transform="translate(0 -7)" data-in="winter">
+          {limbsRight.map(([w, d]) => <path stroke-width={w} d={d} />)}
+        </g>
+        <g class="stroke-bark">
+          {limbsRight.map(([w, d]) => <path stroke-width={w} d={d} />)}
+        </g>
+      </g>
+      <g data-in="summer">
+        <Canopy sun={-1} tones={deep} puffs={[[1590, 500, 100], [1740, 400, 120], [1880, 460, 120], [1700, 600, 80], [1880, 600, 90]]} />
+        <Canopy sun={-1} puffs={[[1664, 380, 72], [1750, 330, 82], [1844, 360, 78], [1920, 420, 70]]} />
+        <Canopy sun={-1} puffs={[[1530, 540, 60], [1566, 470, 62], [1620, 560, 66]]} />
+        <Canopy sun={-1} puffs={[[1850, 590, 66], [1930, 570, 74], [1786, 620, 48]]} />
+        <Canopy sun={-1} puffs={[[1690, 480, 70], [1770, 490, 74], [1716, 556, 52]]} />
+        <g class="fill-bloom-lit">
+          {[[1740, 310, 0.6, -40], [1650, 390, 0.6, -70], [1840, 350, 0.6, -20], [1560, 470, 0.6, -50], [1610, 560, 0.6, -30], [1700, 470, 0.6, -60], [1780, 500, 0.6, -10], [1850, 580, 0.6, -45]].map(([x, y, s, r]) => <use href="#leaf" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        </g>
+      </g>
+      <g data-in="autumn">
+        <Canopy sun={-1} puffs={[[1692, 306, 30], [1742, 284, 44], [1800, 290, 42], [1848, 310, 28]]} />
+        <Canopy sun={-1} tones={gold} puffs={[[1828, 402, 36], [1878, 380, 48], [1940, 388, 46]]} />
+        <Canopy sun={-1} tones={gold} puffs={[[1528, 396, 34], [1564, 402, 40], [1618, 406, 40], [1662, 424, 26]]} />
+        <Canopy sun={-1} puffs={[[1436, 536, 24], [1480, 514, 40], [1536, 512, 44], [1592, 530, 30]]} />
+        <Canopy sun={-1} tones={gold} puffs={[[1650, 504, 30], [1698, 484, 42], [1754, 492, 38], [1798, 510, 24]]} />
+        <Canopy sun={-1} puffs={[[1822, 590, 34], [1876, 570, 46], [1940, 578, 46]]} />
+        <g class="fill-gold-lit">
+          {[[1764, 280, 0.8, 20], [1510, 510, 0.8, -30], [1890, 566, 0.8, 40]].map(([x, y, s, r]) => <use href="#maple" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        </g>
+        <g class="fill-bloom">
+          {[[1590, 400, 0.8, 10], [1720, 484, 0.8, -40], [1900, 376, 0.8, 30]].map(([x, y, s, r]) => <use href="#maple" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        </g>
+      </g>
+      <g class="fill-snow" data-in="winter">
+        {[[1566, 520, 1, 10], [1506, 534, 0.8, 14], [1706, 508, 1, -6], [1852, 446, 1, 8], [1704, 392, 0.7, 6], [1660, 496, 0.8, 14], [1900, 474, 0.8, -18], [1580, 436, 0.7, -8], [1866, 340, 0.7, 4], [1888, 552, 0.8, -2]].map(([x, y, s, r]) => <use href="#snow-pad" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+      </g>
+      <!-- stone lantern -->
+      <g class="lantern"><g transform="translate(1470 938)">
+        <circle class="fill-glow" cy="-84" r="62" opacity=".16"></circle>
+        <circle class="fill-glow" cy="-84" r="40" opacity=".22"></circle>
+        <path class="fill-stone" d="M-30 8L-26 -8H26L30 8ZM-10 -8L-8 -56H8L10 -8ZM-25 -56H25L20 -68H-20ZM-18 -68H18V-98H-18Z"></path>
+        <path class="fill-stone-shade" d="M8 8L7 -8H26L30 8ZM2 -8L2 -56H8L10 -8ZM6 -56H25L20 -68H6ZM8 -68H18V-98H8Z"></path>
+        <rect class="fill-lamp" x="-11" y="-93" width="19" height="20" rx="3"></rect>
+        <path class="fill-stone-lit" d="M-40 -96Q-20 -102 -12 -118H0V-96Z"></path>
+        <path class="fill-stone" d="M40 -96Q20 -102 12 -118H-4V-96Z"></path>
+        <circle class="fill-stone-lit" cy="-124" r="8"></circle>
+        <g class="fill-snow" data-in="winter">
+          <path d="M-41 -96Q-21 -104 -14 -121Q0 -127 14 -121Q21 -104 41 -96Q30 -92 23 -101Q13 -92 4 -101Q-8 -92 -16 -101Q-28 -92 -41 -96Z"></path>
+          <path d="M-9 -126Q-8 -136 0 -136T9 -126Q0 -122 -9 -126ZM-31 -6Q-30 -13 -22 -13H-10V-6ZM10 -6V-13H22Q30 -13 31 -6Z"></path>
+        </g>
+      </g></g>
+      <g class="fill-bank-lit" data-in="spring summer autumn">
+        {[[1530, 920, 0.6], [1424, 954, 0.5], [1600, 896, 0.5], [1840, 866, 0.6]].map(([x, y, s]) => (
+          <use href="#tuft" transform={`translate(${x} ${y}) scale(${s})`} />
+        ))}
+      </g>
+    </g>
+  </svg>
+
+  <!-- 9. foreground: branches pinned to the top corners, grass along the bottom -->
+  <div class="layer" data-depth={depth.foreground}>
+    <svg {...frame}>
+      <path class="fill-ink-lit" d="M0 990Q90 950 200 984T420 1010Q560 1004 700 1036T1000 1046Q1180 1030 1300 1030T1560 1000Q1700 950 1800 970T1920 950V1080H0Z"></path>
+      <g class="fill-ink-lit">
+        {[[330, 1010, 1], [610, 1030, 0.8], [1240, 1040, 0.8], [1480, 1020, 1.1]].map(([x, y, s]) => (
+          <use href="#tuft" transform={`translate(${x} ${y}) scale(${s})`} />
+        ))}
+      </g>
+      <path class="fill-ink" d="M0 1030Q120 990 260 1026T600 1056Q800 1040 960 1062T1300 1056Q1480 1050 1600 1026T1920 1000V1080H0Z"></path>
+      <g class="fill-ink">
+        {[[240, 1036, 1.1], [440, 1054, 0.9], [720, 1060, 0.7], [800, 1062, 0.9], [905, 1066, 0.6], [1090, 1066, 0.8], [1165, 1066, 0.6], [1390, 1060, 1], [1600, 1036, 1.2], [1720, 1024, 0.9]].map(
+          ([x, y, s]) => <use href="#tuft" transform={`translate(${x} ${y}) scale(${s})`} />
+        )}
+      </g>
+      <g data-in="spring">
+        <Canopy sun={1} tones={deep} puffs={[[30, 1010, 60], [110, 1036, 48], [170, 1056, 34]]} />
+        <Canopy sun={-1} tones={deep} puffs={[[1890, 1000, 64], [1810, 1034, 48], [1748, 1054, 34]]} />
+        <g class="fill-bloom">
+          {[[300, 1010, 0.7], [390, 1036, 0.55], [660, 1042, 0.6], [752, 1030, 0.5], [860, 1046, 0.6], [1130, 1044, 0.55], [1330, 1030, 0.7], [1530, 1012, 0.6], [1660, 1006, 0.75]].map(
+            ([x, y, s], i) => <use href="#flower" transform={`translate(${x} ${y}) rotate(${i * 25}) scale(${s})`} />
+          )}
+        </g>
+      </g>
+      <g data-in="summer">
+        {[[230, 1050, 1.05, -4], [306, 1070, 0.8, 5], [1640, 1056, 1, 4], [1566, 1074, 0.76, -6], [752, 1092, 0.6, -5], [1168, 1092, 0.56, 5]].map(([x, y, s, r]) => <use href="#sunflower" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        <Canopy sun={1} tones={hydrangea} puffs={[[30, 1010, 60], [110, 1036, 48], [170, 1056, 34]]} />
+        <Canopy sun={-1} tones={hydrangea} puffs={[[1890, 1000, 64], [1810, 1034, 48], [1748, 1054, 34]]} />
+      </g>
+      <g data-in="autumn">
+        {[[250, 1060, 1.05, -4], [380, 1074, 0.8, 5], [1670, 1060, 1.1, 4], [1572, 1076, 0.8, -6], [752, 1090, 0.62, -5], [1172, 1090, 0.6, 5]].map(([x, y, s, r]) => <use href="#pampas" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        <Canopy sun={1} tones={deep} puffs={[[30, 1010, 60], [110, 1036, 48], [170, 1056, 34]]} />
+        <Canopy sun={-1} tones={deep} puffs={[[1890, 1000, 64], [1810, 1034, 48], [1748, 1054, 34]]} />
+      </g>
+      <g data-in="winter">
+        <path class="fill-bank" d="M0 1036Q140 1000 300 1034T640 1058Q860 1040 1040 1060T1400 1056Q1560 1030 1700 1020T1920 1000V1080H0Z"></path>
+        <path class="fill-snow" d="M0 1036Q140 1000 300 1034T640 1058Q860 1040 1040 1060T1400 1056Q1560 1030 1700 1020T1920 1000V1022Q1760 1034 1640 1048T1300 1070Q1180 1076 1040 1072T640 1072Q460 1066 300 1050T0 1062Z"></path>
+        <Canopy sun={1} tones={snow} puffs={[[30, 1016, 56], [106, 1040, 44], [164, 1058, 30]]} />
+        <Canopy sun={-1} tones={snow} puffs={[[1890, 1006, 60], [1812, 1038, 44], [1752, 1056, 30]]} />
+      </g>
+      <!-- soil below the frame, for when scrolling lifts the layer -->
+      <rect class="fill-ink" y="1079" width="1920" height="400" data-in="spring summer autumn"></rect>
+      <rect class="fill-bank" y="1079" width="1920" height="400" data-in="winter"></rect>
+    </svg>
+
+    <svg class="branch left-0 [--w:40vw]" viewBox="0 0 700 460">
+      <use class="text-snow" href="#wood-left" y="-7" data-in="winter"></use>
+      <g class="text-ink">
+        <g id="wood-left" class="fill-none stroke-current" stroke-linecap="round">
+          <path class="fill-current stroke-none" d="M-30 40Q100 40 200 92Q300 142 400 130Q500 114 600 170L594 178Q496 138 404 152Q290 172 176 126Q80 86 -30 94Z"></path>
+          <path stroke-width="14" d="M150 96Q220 190 210 270"></path>
+          <path stroke-width="8" d="M210 260Q206 320 240 360"></path>
+          <path stroke-width="9" d="M340 146Q400 200 410 250"></path>
+          <path stroke-width="10" d="M250 130Q330 70 420 60"></path>
+        </g>
+      </g>
+      <g data-in="spring">
+        <Canopy sun={1} tones={deep} puffs={[[30, 20, 70], [120, 10, 60], [200, 20, 46]]} />
+        <Canopy sun={1} tones={deep} puffs={[[20, 150, 54], [80, 170, 44], [-10, 210, 40]]} />
+        <Canopy sun={1} tones={deep} puffs={[[420, 50, 40], [470, 66, 30], [380, 66, 26]]} />
+        <Canopy sun={1} tones={deep} puffs={[[216, 260, 34], [250, 282, 26], [190, 288, 24]]} />
+        <Canopy sun={1} tones={deep} puffs={[[560, 160, 34], [604, 176, 26], [524, 172, 22]]} />
+        <g class="fill-bloom-lit">
+          {[[300, 130, 1, 0], [330, 160, 0.8, 30], [410, 244, 1, 12], [392, 214, 0.7, 50], [240, 356, 0.9, 20], [470, 130, 0.9, 45], [180, 190, 0.8, 10], [150, 60, 1, 35], [60, 120, 1.1, 0], [440, 40, 0.8, 25], [576, 150, 0.8, 5], [226, 250, 0.8, 60], [644, 196, 0.6, 15]].map(
+            ([x, y, s, r]) => <use href="#flower" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />
+          )}
+        </g>
+      </g>
+      <g data-in="summer">
+        <Canopy sun={1} tones={deep} puffs={[[30, 16, 74], [120, 6, 60], [206, 16, 44]]} />
+        <Canopy sun={1} tones={deep} puffs={[[10, 150, 54], [66, 166, 40]]} />
+        {[[96, 78, 1.2, 160], [190, 60, 1.1, 20], [300, 120, 1.1, 170], [330, 90, 1, 10], [424, 60, 1.2, 60], [213, 196, 1, 190], [210, 270, 1.1, 200], [240, 350, 1, 170], [480, 136, 1.1, 20], [540, 160, 1, 150], [604, 178, 1.2, 100], [386, 190, 0.9, 140]].map(([x, y, s, r]) => <use href="#sprig" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        <!-- wind chime -->
+        <g transform="translate(410 244)">
+          <path class="fill-none stroke-ink" stroke-width="3" d="M0 0V108"></path>
+          <path class="fill-hydra-lit" d="M-30 62Q-36 20 0 20T30 62Z"></path>
+          <path class="fill-snow" d="M8 28Q24 32 24 54H16Q18 38 8 28Z"></path>
+          <path class="fill-accent" d="M-31 50Q-16 42 0 50T31 50L30 62H-30Z"></path>
+          <rect class="fill-accent-lit" x="-10" y="86" width="20" height="54" rx="2"></rect>
+          <rect class="fill-accent" x="2" y="86" width="8" height="54" rx="2"></rect>
+        </g>
+      </g>
+      <g data-in="autumn">
+        {[[20, 30, 1.7, 0], [100, 10, 1.5, 60], [180, 30, 1.3, 20], [30, 150, 1.5, 100], [96, 120, 1.1, 30], [300, 130, 1.1, 160], [420, 56, 1.3, 40], [350, 80, 1, 0], [220, 230, 1.1, 80], [240, 350, 1.2, 10], [412, 246, 1.1, 30], [480, 136, 1, 90], [590, 172, 1.3, 20], [180, 150, 0.9, 200]].map(([x, y, s, r]) => <use href="#maples" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+      </g>
+      <g data-in="winter">
+        <g class="fill-snow">
+          {[[70, 46, 1.3, 6], [190, 88, 1.2, 22], [330, 122, 1.1, 8], [470, 128, 1, -2], [330, 86, 0.8, -30]].map(([x, y, s, r]) => <use href="#snow-pad" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        </g>
+        <!-- last persimmons -->
+        {[[232, 372, 1], [412, 266, 1.1], [300, 172, 0.9], [560, 184, 1], [130, 128, 0.9]].map(([x, y, s]) => (
+          <g transform={`translate(${x} ${y}) scale(${s})`}>
+            <circle class="fill-accent-shade" r="17" />
+            <circle class="fill-accent" cx="2" cy="-1" r="14.5" />
+            <circle class="fill-accent-lit" cx="7" cy="-5" r="5" />
+            <path class="fill-snow" d="M-13 -11Q-12 -22 0 -22T13 -11Q6 -6 0 -11Q-7 -5 -13 -11Z" />
+          </g>
+        ))}
+      </g>
+    </svg>
+
+    <svg class="branch right-0 [--w:33vw]" viewBox="0 0 600 460">
+      <use class="text-snow" href="#wood-right" y="-7" data-in="winter"></use>
+      <g class="text-ink">
+        <g id="wood-right" class="fill-none stroke-current" stroke-linecap="round">
+          <path class="fill-current stroke-none" d="M630 6Q510 34 436 112Q384 168 300 172Q214 170 140 230L146 238Q220 184 304 188Q404 190 464 132Q530 68 630 52Z"></path>
+          <path stroke-width="12" d="M500 74Q400 40 310 60"></path>
+          <path stroke-width="12" d="M444 130Q464 180 446 226"></path>
+        </g>
+      </g>
+      <g data-in="spring">
+        <Canopy sun={-1} tones={deep} puffs={[[570, 10, 74], [480, 0, 54], [610, 90, 50]]} />
+        <Canopy sun={-1} tones={deep} puffs={[[310, 54, 36], [270, 68, 26], [350, 66, 24]]} />
+        <Canopy sun={-1} tones={deep} puffs={[[560, 190, 46], [604, 220, 50], [526, 214, 28]]} />
+        <Canopy sun={-1} tones={deep} puffs={[[170, 216, 32], [134, 236, 24], [204, 226, 22]]} />
+        <g class="fill-bloom-lit">
+          {[[390, 160, 1, 0], [420, 130, 0.8, 30], [250, 184, 0.9, 12], [446, 228, 1, 50], [330, 180, 0.7, 45], [520, 60, 1.1, 10], [290, 50, 0.8, 35], [560, 170, 0.9, 0], [150, 216, 0.7, 25]].map(
+            ([x, y, s, r]) => <use href="#flower" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />
+          )}
+        </g>
+      </g>
+      <g data-in="summer">
+        <Canopy sun={-1} tones={deep} puffs={[[570, 6, 76], [480, -4, 54], [614, 90, 50]]} />
+        {[[540, 70, 1.2, 190], [460, 50, 1, 340], [390, 160, 1.1, 170], [310, 56, 1.2, 290], [400, 46, 1, 200], [300, 176, 1, 10], [220, 180, 1, 190], [150, 226, 1.2, 250], [446, 226, 1.1, 180], [470, 140, 1, 120]].map(([x, y, s, r]) => <use href="#sprig" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+      </g>
+      <g data-in="autumn">
+        {[[580, 20, 1.7, 0], [500, 10, 1.5, 60], [590, 110, 1.4, 100], [440, 40, 1, 20], [310, 56, 1.3, 40], [400, 160, 1.1, 160], [300, 176, 1, 0], [216, 180, 1, 80], [150, 230, 1.2, 10], [446, 226, 1.2, 30], [470, 120, 1, 200]].map(([x, y, s, r]) => <use href="#maples" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+      </g>
+      <g data-in="winter">
+        <g class="fill-snow">
+          {[[560, 34, 1.3, -12], [450, 96, 1.1, -40], [370, 152, 1, -20], [270, 166, 1, 2], [400, 42, 0.8, 4]].map(([x, y, s, r]) => <use href="#snow-pad" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />)}
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="layer" data-depth={depth.petalsNear}>
+    {petalsNear.map(([x, size, fall, delay]) => (
+      <svg class="petal fill-bloom-lit" viewBox="-11 -24 22 25" style={`--x:${x};--size:${size}px;--fall:${fall}s;--delay:-${delay}s`}>
+        <use href="#petal" data-in="spring" />
+        <use href="#leaf" data-in="summer" />
+        <use href="#maple" data-in="autumn" />
+        <use href="#snowflake" data-in="winter" />
+      </svg>
+    ))}
+  </div>
+</div>
+
+<!-- Blurs and tints the scene; only its opacity follows the scroll. -->
+<div id="veil" class="veil pointer-events-none fixed inset-0"></div>
+
+<style>
+  .scene {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh; /* covers the strip a phone's address bar leaves behind */
+    overflow: hidden;
+  }
+
+  /* Tuning: --veil-* in global.css. */
+  .veil {
+    visibility: hidden;
+    opacity: 0;
+    background: color-mix(in srgb, var(--color-ink) var(--veil-tint), transparent);
+    backdrop-filter: blur(var(--veil-blur)) brightness(var(--veil-dim)) saturate(1.6);
+  }
+
+  /* Bleeds past the viewport so parallax never exposes an edge. */
+  .layer {
+    position: absolute;
+    top: -16px;
+    left: -32px;
+    width: calc(100% + 64px);
+    height: calc(100svh + 32px);
+    will-change: transform;
+  }
+  .layer > .layer {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible; /* shows the soil below the frame */
+  }
+
+  /* Mt Fuji's offset, in artwork units: clears the centred portrait button. */
+  .fuji {
+    transform: translateX(-215px);
+  }
+
+  .sun {
+    transform: translateY(var(--sun-drop, 0px));
+  }
+
+  .branch {
+    position: absolute;
+    top: 0;
+    width: max(min(var(--w), 70svh), 230px);
+  }
+
+  /* Ultrawide crops the top: keep the branches clear of the trees below. */
+  @media (min-aspect-ratio: 2/1) {
+    /* The portrait button sits lower in the artwork here; keep the torii whole. */
+    .torii {
+      transform: translateX(-235px);
+    }
+    .branch {
+      width: 44svh;
+    }
+  }
+
+  /* Narrow screens crop the sides: slide the framing elements into view. */
+  @media (max-aspect-ratio: 1/1) {
+    .fuji {
+      transform: translateX(-150px);
+    }
+    .hill-left,
+    .bank-left {
+      transform: translateX(170px);
+    }
+    .hill-right,
+    .bank-right {
+      transform: translateX(-170px);
+    }
+  }
+  @media (max-aspect-ratio: 2/3) {
+    .fuji {
+      transform: translateX(-95px);
+    }
+    .hill-left {
+      transform: translateX(120px);
+    }
+    .hill-right {
+      transform: translateX(-258px);
+    }
+    .bank-left {
+      transform: translateX(245px);
+    }
+    .bank-right {
+      transform: translateX(-270px);
+    }
+    .lantern {
+      transform: translate(-75px, 26px);
+    }
+  }
+
+  .petal {
+    position: absolute;
+    top: 0;
+    left: calc(var(--x) * 1%);
+    width: calc(var(--size) * var(--drift-size, 1));
+    overflow: visible;
+    animation:
+      fall calc(var(--fall) * var(--drift-slow, 1)) linear var(--delay) infinite,
+      sway calc(var(--fall) / 4) ease-in-out var(--delay) infinite alternate;
+  }
+  @keyframes fall {
+    from {
+      translate: 0 -5svh;
+    }
+    to {
+      translate: -14vw 108svh;
+    }
+  }
+  @keyframes sway {
+    from {
+      transform: rotate(-50deg) translateX(-24px);
+    }
+    to {
+      transform: rotate(110deg) translateX(24px);
+    }
+  }
+  .scene[data-still] .petal {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .petal {
+      animation-play-state: paused;
+    }
+  }
+</style>
+
+<script>
+  import '../scripts/motion';
+</script>

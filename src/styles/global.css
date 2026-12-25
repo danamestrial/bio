@@ -1,321 +1,300 @@
 @import 'tailwindcss';
 
-/* ── Design tokens ─────────────────────────────────────────────────────────
-   Dark-first "engineering spec sheet" system. Near-black OLED ground, a single
-   signal-lime accent, and three type roles (display / sans / mono).
-   Exposed to Tailwind utilities via @theme: text-accent, bg-surface, font-mono… */
-@theme {
-  --color-bg: #0a0b0d;
-  --color-surface: #101216;
-  --color-surface-2: #171a1f;
-  --color-border: #23272e;
-  --color-border-strong: #313640;
-  --color-fg: #e9ebee;
-  --color-muted: #9aa1a9;
-  --color-faint: #6a7078;
-  --color-accent: #c5f24d;
-  --color-accent-dim: #8aa82f;
+/* Scene palette. `static` keeps every token available to var(), used or not. */
+@theme static {
+  /* sky, top to horizon */
+  --color-sky-plum: #35104f;
+  --color-sky-magenta: #8f1f6e;
+  --color-sky-coral: #f05060;
+  --color-sky-orange: #ff8a3a;
+  --color-sky-apricot: #ffd09a;
+  --color-star: #ffd3e4;
+  --color-mist: #ffd09a;
 
-  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* light: the orange accent */
+  --color-sun: #ffe08a;
+  --color-glow: #ffb54a;
+  --color-halo: #ff5a1c;
+  --color-halo-near: #ff9440;
+  --color-accent: #ff5a1c;
+  --color-accent-lit: #ff9440;
+  --color-accent-shade: #bf2f1c;
+  --color-lamp: #ffd35c;
+
+  /* far: pale and warm */
+  --color-cloud: #ffc2a0;
+  --color-cloud-shade: #f98f86;
+  --color-fuji: #c8648f;
+  --color-fuji-shade: #98498c;
+  --color-fuji-gully: #2f3f86;
+  --color-snow: #fff3e8;
+  --color-snow-shade: #e6b4d4;
+  --color-ridge-far: #e88a92;
+  --color-ridge-near: #b85c92;
+
+  /* mid: spring greens */
+  --color-leaf-lit: #a4cf6a;
+  --color-leaf: #4fa377;
+  --color-leaf-shade: #2a7577;
+  --color-pine: #1f5a6b;
+
+  /* water */
+  --color-water-far: #ffab78;
+  --color-water-mid: #b0488c;
+  --color-water-near: #3d1d6b;
+
+  /* near: plum, indigo, deep teal */
+  --color-bank-lit: #4fae74;
+  --color-bank: #1b6166;
+  --color-bank-shade: #173f58;
+  --color-roof-lit: #5a4a98;
+  --color-roof: #33276b;
+  --color-stone-lit: #b9a3cf;
+  --color-stone: #75619f;
+  --color-stone-shade: #4a3c7a;
+  --color-bark-lit: #a34a5c;
+  --color-bark: #552050;
+  --color-ink: #1d1040;
+  --color-ink-lit: #35206a;
+
+  /* tree blossom or foliage */
+  --color-bloom-lit: #ffd3e4;
+  --color-bloom: #ff9cc4;
+  --color-bloom-shade: #e2609f;
+  --color-bloom-deep: #b03a86;
+
+  /* pale glass of the controls */
+  --color-frost: #fffaf3;
+
+  /* portrait */
+  --color-skin-lit: #ffe6c9;
+  --color-skin: #f9cba3;
+  --color-skin-shade: #df9d7f;
+  --color-lip: #b4585c;
+  --color-hair-lit: #5a6ba3;
+  --color-hair: #1c2342;
+  --color-hair-side: #4a4a6b;
+  --color-shirt: #fbf9ff;
+  --color-shirt-rib: #d3cfee;
+  --color-shirt-shade: #c8c4e8;
+
+  /* second foliage colour (autumn) */
+  --color-gold-lit: #ffdc6e;
+  --color-gold: #f7a62b;
+  --color-gold-shade: #c8661c;
+
+  /* hydrangea (summer) */
+  --color-hydra-lit: #cfd6ff;
+  --color-hydra: #8f9bf5;
+  --color-hydra-shade: #5a5fd0;
+}
+
+/* The tokens above are spring. Other seasons override what differs; the
+   orange accent, roofs, stone and bark stay put. */
+[data-season='summer'] {
+  --color-sky-plum: #0a4aa6;
+  --color-sky-magenta: #127fd0;
+  --color-sky-coral: #35bfe0;
+  --color-sky-orange: #ffe3a6;
+  --color-sky-apricot: #ffb35c;
+  --color-mist: #b9ecec;
+  --color-sun: #fff6c8;
+  --color-glow: #ffd966;
+  --color-halo: #ffffff;
+  --color-halo-near: #fff0a8;
+  --color-cloud: #e2f4ff;
+  --color-cloud-shade: #a3d3f2;
+  --color-fuji: #5f7cc9;
+  --color-fuji-shade: #42559f;
+  --color-ridge-far: #62c3c0;
+  --color-ridge-near: #2c8f9c;
+  --color-leaf-lit: #a6e34e;
+  --color-leaf: #35ad55;
+  --color-leaf-shade: #147a48;
+  --color-pine: #0d5c4b;
+  --color-water-far: #b9f0dc;
+  --color-water-mid: #1c9fc6;
+  --color-water-near: #0b3f80;
+  --color-bank-lit: #6fd04a;
+  --color-bank: #17824f;
+  --color-bank-shade: #0e5a52;
+  --color-ink-lit: #0b4a4f;
+  --color-ink: #06283a;
+  --color-bloom-lit: #8fdc55;
+  --color-bloom: #3cb353;
+  --color-bloom-shade: #178149;
+  --color-bloom-deep: #0c5a48;
+  --sun-drop: -44px;
+  --drift-size: 0.9;
+  --drift-slow: 1.3;
+}
+
+[data-season='autumn'] {
+  --color-sky-plum: #101844;
+  --color-sky-magenta: #33296f;
+  --color-sky-coral: #8a4486;
+  --color-sky-orange: #f07a55;
+  --color-sky-apricot: #ffc777;
+  --color-mist: #f6b58a;
+  --color-star: #ffe6c4;
+  --color-sun: #ffc25a;
+  --color-glow: #ff9a3c;
+  --color-cloud: #d9738a;
+  --color-fuji: #7a5a9e;
+  --color-fuji-shade: #51407f;
+  --color-ridge-far: #b06a8c;
+  --color-ridge-near: #6d3f78;
+  --color-leaf-lit: #f5c650;
+  --color-leaf: #cf8a34;
+  --color-leaf-shade: #96502f;
+  --color-pine: #5e2f42;
+  --color-water-far: #ffb173;
+  --color-water-mid: #7a4a90;
+  --color-water-near: #1f2360;
+  --color-bank-lit: #e0a03c;
+  --color-bank: #8a4a34;
+  --color-bank-shade: #55304a;
+  --color-ink-lit: #3a1f4c;
+  --color-ink: #1c1036;
+  --color-bloom-lit: #ff8a5c;
+  --color-bloom: #d8343f;
+  --color-bloom-shade: #9c1f42;
+  --color-bloom-deep: #6b1740;
+  --sun-drop: 40px;
+  --drift-size: 1.5;
+}
+
+[data-season='winter'] {
+  --color-sky-plum: #141b4d;
+  --color-sky-magenta: #2f4690;
+  --color-sky-coral: #7390cf;
+  --color-sky-orange: #f3b7a4;
+  --color-sky-apricot: #ffd9b0;
+  --color-star: #eaf1ff;
+  --color-mist: #dfe6fb;
+  --color-sun: #ffb057;
+  --color-glow: #ff9350;
+  --color-halo: #ff9d70;
+  --color-halo-near: #ffa467;
+  --color-cloud: #cfdaf6;
+  --color-cloud-shade: #9db0e2;
+  --color-fuji: #7f8fd0;
+  --color-fuji-shade: #5a68b0;
+  --color-fuji-gully: #a5b7e8;
+  --color-snow: #ffffff;
+  --color-snow-shade: #bccbf2;
+  --color-ridge-far: #b4c1ec;
+  --color-ridge-near: #8696d2;
+  --color-leaf-lit: #ffffff;
+  --color-leaf: #dde7fc;
+  --color-leaf-shade: #b3c4ee;
+  --color-pine: #35528f;
+  --color-water-far: #ffcfb0;
+  --color-water-mid: #6480c8;
+  --color-water-near: #1d2a6b;
+  --color-bank-lit: #f3f7ff;
+  --color-bank: #bccbf2;
+  --color-bank-shade: #8fa3dc;
+  --color-ink-lit: #7288cc;
+  --color-ink: #1a1c4a;
+  --sun-drop: 66px;
+  --drift-slow: 1.2;
+}
+
+/* data-in lists the seasons an element belongs to. */
+[data-season='spring'] [data-in]:not([data-in~='spring']),
+[data-season='summer'] [data-in]:not([data-in~='summer']),
+[data-season='autumn'] [data-in]:not([data-in~='autumn']),
+[data-season='winter'] [data-in]:not([data-in~='winter']) {
+  display: none;
+}
+
+/* Season switch: short crossfade that never swallows a click. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 350ms;
+}
+
+/* Diameter of the centred portrait button, and the radius of the arc its
+   satellites sit on: portrait edge, half a 44px control, then the gap. */
+:root {
+  --portrait-size: clamp(135px, 21.6vmin, 216px);
+  --dock-size: 52px; /* portrait once scrolled */
+  --arc: calc(var(--portrait-size) / 2 + 22px + clamp(14px, 2vmin, 20px));
+}
+
+/* Pale frosted glass, like the portrait's circle: the greeting, and as `glass`
+   every small control. 50% is the least that keeps ink text at 4.5:1 over the darkest branches. */
+@utility frost {
+  @apply rounded-full border border-white/70 bg-frost/50 text-ink ring-1 ring-ink/30 backdrop-blur-xs;
+}
+@utility glass {
+  @apply frost cursor-pointer transition hover:border-white hover:bg-frost/80 focus-visible:ring-4 focus-visible:ring-ink focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none;
+}
+
+/* The two arcs around the portrait, tucked behind it (out of the tab order too)
+   until the menu opens. Per item: --i is its turn, --from where it hides. */
+.orbit {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(var(--from));
+  transition:
+    transform 260ms ease-in,
+    opacity 200ms ease-in,
+    visibility 260ms,
+    background-color 150ms,
+    border-color 150ms;
+}
+[data-open] .orbit {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 480ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 70ms),
+    opacity 360ms ease-out calc(var(--i) * 70ms),
+    visibility 0s,
+    background-color 150ms,
+    border-color 150ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu .orbit {
+    transform: none;
+    transition: none;
+  }
+}
+@media (scripting: none) {
+  .orbit {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The scene behind the text: blur radius, brightness, and how much ink goes on top.
+   At these values white/92 text keeps 4.5:1 even over winter snow. */
+:root {
+  --veil-blur: 14px;
+  --veil-dim: 0.53;
+  --veil-tint: 26%;
+}
+
+/* Blocks below the fold wait here until scripts/motion.ts sees them arrive. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-rise] {
+    transition:
+      opacity 700ms ease-out,
+      transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  [data-below] {
+    opacity: 0;
+    transform: translateY(18px);
+  }
 }
 
 html {
-  scroll-behavior: smooth;
   color-scheme: dark;
-}
-
-/* Keep section headings clear of the sticky nav when jumped to via anchor. */
-section[id],
-[id='top'] {
-  scroll-margin-top: 6rem;
-}
-
-body {
-  background-color: var(--color-bg);
-  color: var(--color-fg);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-/* Faint full-page vertical guide-lines — the "spec sheet" grid, barely there.
-   Fixed so they read as page structure, not content. */
-.page-guides {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
-  background-size: 25% 100%;
-}
-
-/* ── Scroll-reveal ─────────────────────────────────────────────────────────
-   Elements start hidden; JS toggles .is-visible when they enter view. */
-.reveal {
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-.reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-
-/* Transient feedback toast (e.g. "copied email"). Toggled via JS. */
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 1.5rem;
-  z-index: 60;
-  transform: translateX(-50%) translateY(0.75rem);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0.5rem;
-  background: var(--color-surface-2);
-  padding: 0.625rem 1rem;
-  font-size: 0.8125rem;
-  font-family: var(--font-mono);
-  color: var(--color-fg);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-.toast.is-visible {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-@media (prefers-reduced-motion: reduce) {
-  .toast {
-    transition: opacity 0.25s ease;
-    transform: translateX(-50%);
-  }
-}
-
-::selection {
-  background: var(--color-accent);
-  color: #0a0b0d;
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-
-/* ── Hero backdrop ─────────────────────────────────────────────────────────
-   Dotted grid + a slow drifting accent blob. Masked so it fades at the edges. */
-.hero-grid {
-  background-image: radial-gradient(
-    circle at 1px 1px,
-    rgba(232, 234, 237, 0.09) 1px,
-    transparent 0
-  );
-  background-size: 30px 30px;
-  -webkit-mask-image: radial-gradient(ellipse at 30% 40%, #000 35%, transparent 72%);
-  mask-image: radial-gradient(ellipse at 30% 40%, #000 35%, transparent 72%);
-}
-.hero-blob {
-  background: radial-gradient(
-    closest-side,
-    rgba(197, 242, 77, 0.2),
-    rgba(197, 242, 77, 0.05) 60%,
-    transparent 75%
-  );
-  animation: blob-drift 16s ease-in-out infinite alternate;
-}
-@keyframes blob-drift {
-  0% {
-    transform: translate(-50%, -50%) translate(-8%, -4%) scale(1);
-  }
-  100% {
-    transform: translate(-50%, -50%) translate(8%, 4%) scale(1.1);
-  }
-}
-
-/* Pulse halo around the live location dot. */
-.dot-pulse {
-  position: relative;
-}
-.dot-pulse::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: 9999px;
-  border: 1px solid var(--color-accent);
-  opacity: 0.6;
-  animation: dot-pulse 1.8s ease-out infinite;
-}
-@keyframes dot-pulse {
-  0% {
-    transform: scale(0.6);
-    opacity: 0.6;
-  }
-  100% {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}
-
-/* Animated caret that blinks after the mono status line. */
-.caret {
-  display: inline-block;
-  width: 0.55em;
-  height: 1em;
-  translate: 0 0.12em;
-  background: var(--color-accent);
-  animation: caret-blink 1.1s steps(1) infinite;
-}
-@keyframes caret-blink {
-  0%,
-  50% {
-    opacity: 1;
-  }
-  50.01%,
-  100% {
-    opacity: 0;
-  }
-}
-
-/* Animated gradient sweep for the name. */
-.name-shine {
-  background: linear-gradient(
-    100deg,
-    var(--color-fg) 0%,
-    var(--color-fg) 40%,
-    var(--color-accent) 50%,
-    var(--color-fg) 60%,
-    var(--color-fg) 100%
-  );
-  background-size: 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: name-sweep 7s ease-in-out infinite;
-}
-@keyframes name-sweep {
-  0%,
-  100% {
-    background-position: 100% 0;
-  }
-  50% {
-    background-position: 0 0;
-  }
-}
-
-/* Cursor-follow spotlight. JS sets --mx/--my on the element. */
-.spotlight {
-  position: relative;
-  isolation: isolate;
-}
-.spotlight::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(
-    240px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(197, 242, 77, 0.13),
-    transparent 60%
-  );
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  z-index: 0;
-}
-.spotlight:hover::before {
-  opacity: 1;
-}
-.spotlight > * {
-  position: relative;
-  z-index: 1;
-}
-
-/* Lift on hover for tactile feedback. */
-.lift {
-  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease,
-    background-color 0.25s ease;
-}
-.lift:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 40px -20px rgba(197, 242, 77, 0.35);
-}
-
-/* Section heading rule: hairline that fills in from the heading on reveal. */
-.section-rule {
-  background: linear-gradient(
-    90deg,
-    var(--color-accent) 0%,
-    var(--color-border-strong) 22%,
-    var(--color-border) 100%
-  );
-  background-size: 220% 100%;
-  background-position: 100% 0;
-  transition: background-position 1.2s ease;
-}
-.reveal.is-visible .section-rule {
-  background-position: 0 0;
-}
-
-/* Marker dot on the section rail, "wired" to the vertical guide. */
-.rail-dot::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.55rem;
-  height: 0.5rem;
-  width: 0.5rem;
-  border-radius: 9999px;
-  background: var(--color-accent);
-  box-shadow: 0 0 0 4px var(--color-bg), 0 0 12px 0 rgba(197, 242, 77, 0.5);
-}
-
-/* Underline-on-hover for inline text links. */
-.link-underline {
-  background-image: linear-gradient(var(--color-accent), var(--color-accent));
-  background-size: 0% 1px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size 0.3s ease;
-}
-.link-underline:hover {
-  background-size: 100% 1px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-blob,
-  .dot-pulse::after,
-  .caret,
-  .name-shine {
-    animation: none;
-  }
-  .name-shine {
-    background: none;
-    color: var(--color-fg);
-    -webkit-background-clip: initial;
-    background-clip: initial;
-  }
-  .spotlight::before,
-  .lift,
-  .link-underline {
-    transition: none;
-  }
-  .lift:hover {
-    transform: none;
-    box-shadow: none;
-  }
+  background: var(--color-sky-plum);
 }

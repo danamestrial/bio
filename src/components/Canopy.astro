@@ -1,0 +1,34 @@
+---
+// A mass of round puffs in three hard-edged tones, lit from the sun's side.
+interface Props {
+  /** [cx, cy, r] */
+  puffs: number[][];
+  /** where the sun is: 1 = to the right, -1 = to the left */
+  sun: 1 | -1;
+  /** fill classes: shade, base, lit */
+  tones?: [string, string, string];
+}
+const {
+  puffs,
+  sun,
+  tones = ['fill-bloom-shade', 'fill-bloom', 'fill-bloom-lit'],
+} = Astro.props;
+
+// Painted in order: shade, sunward rim, then the base tone over both.
+// [tone, how far the puff slides toward the sun, how much it shrinks]
+const bands: [number, number, number][] = [
+  [0, 0, 1],
+  [2, 0.1, 0.86],
+  [1, 0.055, 0.82],
+];
+---
+
+{
+  bands.map(([tone, shift, scale]) => (
+    <g class={tones[tone]}>
+      {puffs.map(([x, y, r]) => (
+        <circle cx={x + sun * r * shift} cy={y - r * shift} r={+(r * scale).toFixed(1)} />
+      ))}
+    </g>
+  ))
+}

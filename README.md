@@ -24,10 +24,12 @@ npm run preview  # preview the production build
 
 ```
 src/
-  components/   # Hero, Section, About, Experience, Skills, Projects, Card, Education, Contact
-  layouts/      # BaseLayout — <head>, fonts, scroll-reveal observer
+  components/   # Scene (home illustration + parallax), Canopy, Pagoda, SeasonButton, PortraitButton (+ menu), Avatar, Greeting,
+                # ContactLinks, CopyStatus, Section, AboutSection, ProjectsSection, Footer, Tags
+  scripts/      # motion.ts — parallax, scroll blur and the docking portrait
+  layouts/      # BaseLayout — <head> and SEO tags
   pages/        # index.astro — composes the single page
-  data/         # profile.ts — all content, the single source of truth
+  data/         # profile.ts — all content, the single source of truth; seasons.ts — month to season
   types/        # profile.ts — TypeScript interfaces
   styles/       # global.css — Tailwind import + design tokens
 ```
@@ -38,5 +40,5 @@ All copy lives in [`src/data/profile.ts`](src/data/profile.ts) and is typed by
 [`src/types/profile.ts`](src/types/profile.ts). Components never hardcode strings —
 edit the data file and the page updates.
 
-Design tokens (colors, fonts) are CSS variables in
+Design tokens (colors) are CSS variables in
 [`src/styles/global.css`](src/styles/global.css), exposed to Tailwind via `@theme`.

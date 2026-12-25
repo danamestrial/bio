@@ -10,12 +10,55 @@ export const profile: Profile = {
   tagline: 'Go backends, mobile apps & Kubernetes',
   location: 'Bangkok, Thailand',
   resumeUrl: '/chayapol-bunnag-cv.pdf',
+  seasons: {
+    spring: {
+      scene:
+        'Illustration of a Japanese lake at sunrise in spring: Mount Fuji beside a glowing sun, an orange torii gate in the water, a five-storey pagoda and cherry trees in bloom.',
+      button: 'Season: spring. Switch to summer',
+    },
+    summer: {
+      scene:
+        'Illustration of a Japanese lake in summer: Mount Fuji bare of snow under towering clouds, an orange torii gate in the water, a five-storey pagoda, lush green trees and sunflowers.',
+      button: 'Season: summer. Switch to autumn',
+    },
+    autumn: {
+      scene:
+        'Illustration of a Japanese lake at dusk in autumn: Mount Fuji with its first snow, an orange torii gate in the water, a five-storey pagoda and maples in crimson and gold.',
+      button: 'Season: autumn. Switch to winter',
+    },
+    winter: {
+      scene:
+        'Illustration of a Japanese lake in winter: Mount Fuji deep in snow beside a low sun, an orange torii gate in the water, a snow-covered five-storey pagoda and bare trees.',
+      button: 'Season: winter. Switch to spring',
+    },
+  },
+  portraitLabel: 'Chayapol Bunnag: about me, projects and contact',
+  greetings: [
+    { lang: 'en', text: "Hello! I'm Airbus" },
+    { lang: 'th', text: 'สวัสดีครับ ผมชื่อแอร์บัส' },
+    { lang: 'ja', text: 'こんにちは！エアバスです' },
+    { lang: 'zh-Hans', text: '你好！我是 Airbus' },
+  ],
+  ui: {
+    menu: 'Profile',
+    contact: 'Contact',
+    copied: 'Copied',
+    toTop: 'Back to top',
+    about: 'About me',
+    experience: 'Experience',
+    education: 'Education',
+    spokenLanguages: 'Speaks',
+    resume: 'Download CV',
+    projects: 'Projects',
+    otherProjects: 'More projects',
+  },
   about:
     'I build logistics software at Certu Systems in Bangkok — Go services on the backend, the mobile app up front. Before that I packaged a big-data platform for Kubernetes, built CI/CD pipelines, wrote end-to-end test suites, and spent three years as a teaching assistant across five computer science courses at Mahidol University. I like scalable systems, hard problems broken down properly, and teaching what I learn along the way.',
 
   experience: [
     {
       company: 'Certu Systems',
+      featured: true,
       location: 'Bangkok, Thailand',
       summary:
         'Ship features across the mobile app and the Go backend services of a logistics SaaS platform, working day to day with an engineering team spread across Asia and the Americas.',
@@ -35,6 +78,7 @@ export const profile: Profile = {
     },
     {
       company: 'Blendata',
+      featured: true,
       location: 'Bangkok, Thailand',
       summary:
         'Packaged Blendata Enterprise, a big-data platform, into a Helm chart for repeatable Kubernetes deployments, and built the Jenkins CI/CD pipelines around it.',
@@ -100,12 +144,6 @@ export const profile: Profile = {
       degree: 'Bachelor of Science in Computer Science',
       period: '2020 – 2024',
     },
-    {
-      institution: 'Singapore International School of Bangkok',
-      location: 'Bangkok, Thailand',
-      degree: 'Information Technology',
-      period: '2011 – 2020',
-    },
   ],
 
   skills: [
@@ -123,11 +161,9 @@ export const profile: Profile = {
       category: 'Tools & Infra',
       items: ['Docker', 'Kubernetes', 'Helm', 'Jenkins', 'Redis', 'RabbitMQ', 'Redpanda', 'MySQL / MariaDB', 'Firebase'],
     },
-    {
-      category: 'Languages (spoken)',
-      items: ['English', 'Thai'],
-    },
   ],
+
+  spokenLanguages: ['English', 'Thai'],
 
   projects: [
     {
@@ -135,19 +171,12 @@ export const profile: Profile = {
       period: 'Jun 2026',
       stack: ['Astro', 'Tailwind CSS', 'TypeScript'],
       description:
-        'This site. A single-page portfolio where all content lives in one typed data file — components render props, nothing hardcoded. Ships as pure static HTML with zero client-side framework, with build-time repo status in the footer.',
+        'This site. An illustrated Japanese lake, drawn in inline SVG, whose season follows the current month. All of its content lives in one typed data file.',
       href: 'https://github.com/danamestrial/bio',
     },
     {
-      name: 'Zombie Quest',
-      period: 'Mar 2024',
-      stack: ['Unity', 'C#'],
-      description:
-        'A 2D take on "Escape from Tarkov": enter the raid to fight zombies, loot and sell goods, and advance to find the ultimate cure. Inventory, tutorial, HP, loot drop, map generation, shop, multi-weapon and save/load systems.',
-      href: 'https://play.unity.com/mg/other/webgl-builds-393039',
-    },
-    {
       name: 'MIPS Visualiser',
+      featured: true,
       period: 'Nov 2023',
       stack: ['C++', 'ImGui', 'Emscripten'],
       description:
@@ -156,11 +185,21 @@ export const profile: Profile = {
     },
     {
       name: 'Toktik',
+      featured: true,
       period: 'Oct 2023',
       stack: ['Vue', 'FastAPI', 'Docker', 'Kubernetes', 'RabbitMQ', 'S3', 'WebSocket'],
       description:
         'A TikTok-style social app built on a microservices architecture for scalability and fault isolation. Vue frontend, FastAPI backend, S3 storage, RabbitMQ as the broker for video processing, orchestrated on Kubernetes.',
       href: 'https://github.com/polpon',
+    },
+    {
+      name: 'Zombie Quest',
+      featured: true,
+      period: 'Mar 2024',
+      stack: ['Unity', 'C#'],
+      description:
+        'A 2D take on "Escape from Tarkov": enter the raid to fight zombies, loot and sell goods, and advance to find the ultimate cure. Inventory, tutorial, HP, loot drop, map generation, shop, multi-weapon and save/load systems.',
+      href: 'https://play.unity.com/mg/other/webgl-builds-393039',
     },
     {
       name: 'Xpress Ready',
@@ -194,12 +233,6 @@ export const profile: Profile = {
       period: 'Oct 2022',
       description:
         '"How light could improve a CPU\'s performance" — 2nd International Research Workshop in CS & IS, hosted jointly by NUS and PSU.',
-    },
-    {
-      title: 'Computer Science Representative — MUIC Open House',
-      period: '2021 – 2024',
-      description:
-        'Helped prospective students explore whether Computer Science was the right path for them.',
     },
   ],
 
