@@ -1,0 +1,57 @@
+---
+// Five-storey pagoda. Origin = centre of its base, sun to the left.
+const storeys = [
+  { eave: 104, body: 58 },
+  { eave: 95, body: 51 },
+  { eave: 86, body: 45 },
+  { eave: 77, body: 39 },
+  { eave: 68, body: 33 },
+].map((s, i) => ({ ...s, y: -14 - i * 50 }));
+
+// Half a roof: ridge at the top, sweeping out to an upturned eave tip.
+const roof = (eave: number, top: number, side: 1 | -1) =>
+  `M0 -26H${side * top}Q${side * top * 1.25} -8 ${side * eave} -7L${side * (eave + 3)} -11Q${side * (eave + 1)} 1 ${side * eave * 0.8} 3Q${side * eave * 0.4} 6 0 6Z`;
+// Winter: snow over the upper roof with a scalloped lower edge.
+const roofSnow = (eave: number, top: number, side: 1 | -1) =>
+  `M0 -30H${side * top}Q${side * top * 1.25} -13 ${side * eave * 0.98} -12Q${side * eave * 0.88} -3 ${side * eave * 0.78} -8Q${side * eave * 0.65} 1 ${side * eave * 0.52} -7Q${side * eave * 0.38} 2 ${side * eave * 0.24} -6Q${side * eave * 0.12} 0 0 -6Z`;
+const eaveLine = (eave: number, side: 1 | -1) =>
+  `M0 6Q${side * eave * 0.4} 6 ${side * eave * 0.8} 3Q${side * (eave + 1)} 1 ${side * (eave + 3)} -11`;
+---
+
+<path class="fill-stone-shade" d="M-84 14V-4H84V14Z"></path>
+<path class="fill-stone" d="M-84 14V-4H20V14Z"></path>
+<path class="fill-stone-lit" d="M-76 -4V-14H76V-4Z"></path>
+<path class="fill-snow" data-in="winter" d="M-90 -2Q-90 -12 -78 -12H78Q90 -12 90 -2Q70 4 50 -2Q20 5 -10 -2Q-50 5 -90 -2Z"></path>
+{
+  storeys.map(({ eave, body, y }, i) => (
+    <g transform={`translate(0 ${y})`}>
+      <rect class="fill-accent" x={-body} y="-32" width={body * 2} height="32" />
+      <rect class="fill-accent-shade" x={body * 0.3} y="-32" width={body * 0.7} height="32" />
+      <rect class="fill-roof" x={-body} y="-32" width={body * 2} height="11" />
+      <rect class="fill-lamp" x={-body * 0.72} y="-17" width={body * 0.36} height="13" rx="2" />
+      <rect class="fill-lamp" x={-body * 0.18} y="-17" width={body * 0.36} height={i ? 13 : 17} rx="2" />
+      <rect class="fill-glow" x={body * 0.46} y="-17" width={body * 0.3} height="13" rx="2" />
+      <rect class="fill-accent-lit" x={-body - 5} y="-3" width={body * 2 + 10} height="3" />
+      <g transform="translate(0 -30)">
+        <path class="fill-roof-lit" d={roof(eave, body * 0.8, -1)} />
+        <path class="fill-roof" d={roof(eave, body * 0.8, 1)} />
+        <path class="fill-roof" d={`M0 -26H${-body * 0.2}Q${-body * 0.1} -6 0 6Z`} />
+        <path class="fill-none stroke-accent-shade" stroke-width="3" d={eaveLine(eave, 1)} />
+        <path class="fill-none stroke-accent-lit" stroke-width="3" d={eaveLine(eave, -1)} />
+        <g data-in="winter">
+          <path class="fill-snow" d={roofSnow(eave, body * 0.8, -1)} />
+          <path class="fill-snow-shade" d={roofSnow(eave, body * 0.8, 1)} />
+        </g>
+      </g>
+    </g>
+  ))
+}
+<!-- finial -->
+<g transform="translate(0 -270)">
+  <path class="fill-roof" d="M-13 2Q-10 -10 0 -10T13 2Z"></path>
+  <path class="fill-accent-lit" d="M-2.5 -8L-1 -74H1L2.5 -8Z"></path>
+  {[-18, -27, -36, -45].map((y, i) => (
+    <rect class="fill-accent-lit" x={-10 + i * 1.4} y={y} width={20 - i * 2.8} height="4.5" rx="2.2" />
+  ))}
+  <circle class="fill-lamp" cy="-60" r="5"></circle>
+</g>

@@ -15,7 +15,13 @@ Experience is grouped by workplace: one `Experience` entry per company, with `ro
 
 ## Styling
 
-Tailwind v4 via `@tailwindcss/vite`. Design tokens are CSS variables in `src/styles/global.css` under `@theme` (e.g. `--color-accent`), exposed as utilities like `text-accent`. No inline styles.
+Tailwind v4 via `@tailwindcss/vite`. Design tokens are CSS variables in `src/styles/global.css` under `@theme` (e.g. `--color-accent`), exposed as utilities like `text-accent`. No inline styles (CSS custom properties for per-item values are the one exception).
+
+## Home scene
+
+The page is currently only an illustrated landscape, `src/components/Scene.astro` (inline SVG layers). Parallax strength per layer is the `depth` table at the top of that file; `.layer` bleeds 32px/16px past the viewport, so keep depths below 32.
+
+It has four seasons, set by `data-season` on `<html>`: an inline head script picks it from the visitor's month (`src/data/seasons.ts`, check with `node src/data/seasons.check.ts`), and `SeasonButton.astro` cycles it without persisting. Spring is the `@theme` palette; other seasons override tokens in `global.css`. Shapes that belong to some seasons only carry `data-in="summer autumn"`.
 
 ## SEO / deploy
 

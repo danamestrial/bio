@@ -1,3 +1,5 @@
+import type { Season } from '../data/seasons';
+
 // Shared interfaces for the profile data layer.
 // Every component consumes these — no inline string literals in components.
 
@@ -63,6 +65,8 @@ export interface Profile {
   /** short specialties line shown after the headline and in the meta description */
   tagline: string;
   location: string;
+  /** per season: text alternative for the illustration, and the season button's label */
+  seasons: Record<Season, { scene: string; button: string }>;
   about: string;
   /** path to the downloadable resume in /public */
   resumeUrl: string;

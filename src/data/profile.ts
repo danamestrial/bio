@@ -10,6 +10,28 @@ export const profile: Profile = {
   tagline: 'Go backends, mobile apps & Kubernetes',
   location: 'Bangkok, Thailand',
   resumeUrl: '/chayapol-bunnag-cv.pdf',
+  seasons: {
+    spring: {
+      scene:
+        'Illustration of a Japanese lake at sunrise in spring: Mount Fuji beside a glowing sun, an orange torii gate in the water, a five-storey pagoda and cherry trees in bloom.',
+      button: 'Season: spring. Switch to summer',
+    },
+    summer: {
+      scene:
+        'Illustration of a Japanese lake in summer: Mount Fuji bare of snow under towering clouds, an orange torii gate in the water, a five-storey pagoda, lush green trees and sunflowers.',
+      button: 'Season: summer. Switch to autumn',
+    },
+    autumn: {
+      scene:
+        'Illustration of a Japanese lake at dusk in autumn: Mount Fuji with its first snow, an orange torii gate in the water, a five-storey pagoda and maples in crimson and gold.',
+      button: 'Season: autumn. Switch to winter',
+    },
+    winter: {
+      scene:
+        'Illustration of a Japanese lake in winter: Mount Fuji deep in snow beside a low sun, an orange torii gate in the water, a snow-covered five-storey pagoda and bare trees.',
+      button: 'Season: winter. Switch to spring',
+    },
+  },
   about:
     'I build logistics software at Certu Systems in Bangkok — Go services on the backend, the mobile app up front. Before that I packaged a big-data platform for Kubernetes, built CI/CD pipelines, wrote end-to-end test suites, and spent three years as a teaching assistant across five computer science courses at Mahidol University. I like scalable systems, hard problems broken down properly, and teaching what I learn along the way.',
 
