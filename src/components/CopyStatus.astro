@@ -1,0 +1,29 @@
+---
+// Announces that an address was copied. Any link with data-copy="address" takes part.
+interface Props {
+  /** shown before the address once it is on the clipboard */
+  copied: string;
+}
+const { copied } = Astro.props;
+---
+
+<p id="copied" role="status" data-text={copied} class="pointer-events-none fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-30 mx-auto w-fit rounded-full bg-frost px-4 py-2 text-sm font-medium text-ink transition-opacity duration-300 empty:opacity-0 empty:p-0 motion-reduce:transition-none"></p>
+
+<script>
+  const SHOWN_MS = 2600;
+  const status = document.querySelector<HTMLElement>('#copied')!;
+  let timer = 0;
+
+  for (const link of document.querySelectorAll<HTMLElement>('[data-copy]'))
+    link.addEventListener('click', async () => {
+      // The mailto: goes ahead regardless; only a real copy is announced.
+      try {
+        await navigator.clipboard.writeText(link.dataset.copy!);
+      } catch {
+        return;
+      }
+      status.textContent = `${status.dataset.text} ${link.dataset.copy}`;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => (status.textContent = ''), SHOWN_MS);
+    });
+</script>

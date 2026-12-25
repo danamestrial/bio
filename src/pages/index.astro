@@ -1,6 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Scene from '../components/Scene.astro';
+import Greeting from '../components/Greeting.astro';
+import AboutSection from '../components/AboutSection.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import CopyStatus from '../components/CopyStatus.astro';
+import Footer from '../components/Footer.astro';
+import PortraitButton from '../components/PortraitButton.astro';
+import ProjectsSection from '../components/ProjectsSection.astro';
 import SeasonButton from '../components/SeasonButton.astro';
 import type { Season } from '../data/seasons';
 import { profile } from '../data/profile';
@@ -11,9 +18,46 @@ const labels = (key: 'scene' | 'button') =>
 ---
 
 <BaseLayout title={`${profile.name} · ${profile.headline}`} description={description}>
-  <main>
+  <main class="flex flex-col">
     <h1 class="sr-only">{profile.name}</h1>
     <Scene labels={labels('scene')} />
+    <PortraitButton
+      label={profile.portraitLabel}
+      topLabel={profile.ui.toTop}
+      menuLabel={profile.ui.menu}
+      items={[
+        { href: '#about', label: profile.ui.about },
+        { href: '#projects', label: profile.ui.projects },
+      ]}
+    >
+      <Greeting slot="above" greetings={profile.greetings} />
+      <ContactLinks links={profile.links} label={profile.ui.contact} />
+    </PortraitButton>
     <SeasonButton labels={labels('button')} />
+    <!-- Dissolves text before it runs under the docked portrait. -->
+    <div id="haze" class="haze pointer-events-none fixed inset-x-0 top-0 z-10 h-28 opacity-0"></div>
+    <div class="content relative">
+      <div class="mx-auto max-w-[47rem] px-6 text-white">
+        <AboutSection profile={profile} />
+        <ProjectsSection projects={profile.projects} ui={profile.ui} />
+        <Footer links={profile.links} label={profile.ui.contact} />
+      </div>
+    </div>
+    <CopyStatus copied={profile.ui.copied} />
   </main>
 </BaseLayout>
+
+<style>
+  .haze {
+    background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+    backdrop-filter: blur(10px);
+    mask-image: linear-gradient(black 55%, transparent);
+  }
+  /* No script, no veil: the text brings its own. */
+  @media (scripting: none) {
+    .content {
+      background: color-mix(in srgb, var(--color-ink) 80%, transparent);
+      backdrop-filter: blur(var(--veil-blur));
+    }
+  }
+</style>

@@ -1,0 +1,183 @@
+---
+// The portrait and what surrounds it. Slot: the right arc; slot "above": the greeting.
+import Avatar from './Avatar.astro';
+
+interface Props {
+  label: string;
+  /** its name once docked, when it leads back to the top */
+  topLabel: string;
+  menuLabel: string;
+  /** pills in the left arc */
+  items: { href: string; label: string }[];
+}
+const { label, topLabel, menuLabel, items } = Astro.props;
+const STEP = 32; // degrees between pills
+---
+
+<!-- A zero-height line at the centre of the first screen that sticks near the top
+     of the window, carrying the portrait. scripts/motion.ts shrinks it on the way. -->
+<div id="dock" class="dock sticky z-20 h-0">
+  <!-- Diameter: --portrait-size and --dock-size in global.css. -->
+  <button
+    id="portrait"
+    type="button"
+    aria-label={label}
+    data-label={label}
+    data-label-top={topLabel}
+    aria-expanded="false"
+    aria-controls="menu"
+    class="absolute left-1/2 z-1 size-(--portrait-size) -translate-1/2 cursor-pointer overflow-hidden rounded-full border-2 border-white/55 bg-white/25 ring-2 ring-ink/25 transition-[scale,border-color,border-width] motion-safe:hover:scale-104 hover:border-white/85 focus-visible:ring-6 focus-visible:ring-ink focus-visible:outline-3 focus-visible:outline-white motion-safe:active:scale-97 data-docked:border-[6px] data-docked:border-white/80 data-docked:focus-visible:outline-10 motion-reduce:transition-none"
+  >
+    <Avatar />
+  </button>
+
+  <!-- Everything that fades as the page scrolls. -->
+  <div id="around" class="absolute inset-x-0 top-0">
+    <!-- Hints that the portrait is clickable; removed once the menu has opened. -->
+    <i id="pulse" class="pulse pointer-events-none absolute left-1/2 size-(--portrait-size) -translate-1/2 rounded-full border-2 border-white motion-reduce:hidden"></i>
+    <slot name="above" />
+
+    <!-- Both arcs. `.orbit` in global.css is how they come and go. -->
+    <div id="menu" class="menu absolute left-1/2">
+      <!-- The rounded end of each pill sits where a contact link would, mirrored. -->
+      <nav aria-label={menuLabel}>
+        {
+          items.map((item, i) => (
+            <a
+              href={item.href}
+              class="pill orbit glass absolute flex h-11 -translate-y-1/2 items-center px-3.5 text-sm font-medium whitespace-nowrap sm:px-5 sm:text-base"
+              style={`--a:${(i - (items.length - 1) / 2) * STEP}deg;--i:${i};--from:3.5rem`}
+            >
+              {item.label}
+            </a>
+          ))
+        }
+      </nav>
+      <slot />
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Margins, not a wrapper, so it can stick for the length of the page (<main> is
+     a flex column: they must not collapse). */
+  .dock {
+    top: calc(max(1rem, env(safe-area-inset-top)) + 24px); /* level with the season button */
+    margin-block: 50svh;
+  }
+
+  .pulse {
+    animation: pulse 3.6s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% {
+      transform: none;
+      opacity: 0;
+    }
+    15% {
+      opacity: 0.45;
+    }
+    70%,
+    100% {
+      transform: scale(1.15);
+      opacity: 0;
+    }
+  }
+
+  /* Bridges the gaps within the arcs, so hovering there keeps the menu open. */
+  .menu[data-open]::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--portrait-size) / -2) calc(var(--arc) * -1 - 2rem);
+  }
+
+  .pill {
+    right: calc(cos(var(--a)) * var(--arc) - 22px);
+    top: calc(sin(var(--a)) * var(--arc));
+  }
+
+  /* No script: the portrait scrolls away with the first screen. */
+  @media (scripting: none) {
+    .dock {
+      position: relative;
+      top: 0;
+    }
+  }
+</style>
+
+<script>
+  import { away, glideTo, whenAway } from '../scripts/motion';
+
+  const portrait = document.querySelector<HTMLButtonElement>('#portrait')!;
+  const menu = document.querySelector<HTMLElement>('#menu')!;
+
+  const LEAVE_MS = 300; // grace before a hover-opened menu closes
+
+  let pinned = false; // opened by click, tap or Enter rather than by hover
+  let hovering = false; // mouse over the portrait, the arcs or the gaps between
+  let tabbing = false; // focus was last moved by keyboard
+  let timer = 0;
+
+  const isOpen = () => portrait.getAttribute('aria-expanded') === 'true';
+
+  function open(pin: boolean) {
+    document.querySelector('#pulse')?.remove();
+    pinned = pin;
+    portrait.setAttribute('aria-expanded', 'true');
+    menu.dataset.open = '';
+  }
+  function close() {
+    if (menu.contains(document.activeElement)) portrait.focus();
+    pinned = false;
+    portrait.setAttribute('aria-expanded', 'false');
+    delete menu.dataset.open;
+  }
+  function closeSoon() {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      const focused = tabbing && menu.contains(document.activeElement);
+      if (isOpen() && !pinned && !hovering && !focused) close();
+    }, LEAVE_MS);
+  }
+
+  for (const area of [portrait, menu]) {
+    area.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      hovering = true;
+      if (area === portrait && !away && !isOpen()) open(false);
+    });
+    area.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      hovering = false;
+      closeSoon();
+    });
+  }
+
+  portrait.addEventListener('click', (e) => {
+    if (away) {
+      if (location.hash) history.pushState(null, '', location.pathname + location.search);
+      return glideTo(0);
+    }
+    // Clicking a hover-opened menu pins it; the keyboard (detail 0) always toggles.
+    if (isOpen() && (pinned || e.detail === 0)) close();
+    else open(true);
+  });
+  document.addEventListener('click', (e) => {
+    // Other controls leave the menu as it is.
+    if (isOpen() && !(e.target as Element).closest('button, a')) close();
+  });
+  document.addEventListener('pointerdown', () => (tabbing = false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') tabbing = true;
+    if (e.key === 'Escape' && isOpen()) close();
+  });
+  menu.addEventListener('focusout', closeSoon);
+
+  // Scrolled down, the portrait is a way back up and no longer has a menu.
+  whenAway((away) => {
+    if (isOpen()) close();
+    portrait.setAttribute('aria-label', away ? portrait.dataset.labelTop! : portrait.dataset.label!);
+    if (away) portrait.removeAttribute('aria-expanded');
+    else portrait.setAttribute('aria-expanded', 'false');
+  });
+</script>

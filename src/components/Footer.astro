@@ -1,0 +1,24 @@
+---
+import type { Link } from '../types/profile';
+
+interface Props {
+  links: Link[];
+  label: string;
+}
+const { links, label } = Astro.props;
+---
+
+<!-- The contact arc again, for whoever has read to the end. -->
+<nav aria-label={label} class="flex flex-wrap justify-center gap-x-8 border-t border-white/25 pt-6 pb-16 text-sm">
+  {
+    links.map((link) => (
+      <a
+        href={link.href}
+        {...(link.kind === 'email' ? { 'data-copy': link.display } : { target: '_blank', rel: 'noopener noreferrer' })}
+        class="inline-flex h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-white"
+      >
+        {link.label}
+      </a>
+    ))
+  }
+</nav>

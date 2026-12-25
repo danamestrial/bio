@@ -1,0 +1,79 @@
+---
+// Bust of the site's owner, facing the viewer, lit from the right like the scene.
+// Colours: the portrait tokens in global.css.
+---
+
+<svg class="size-full" viewBox="13 17 174 174" aria-hidden="true">
+  <defs>
+    <path id="face" d="M60 84Q59 48 100 48T140 84Q143 114 131 127Q118 140.5 100 140.5T69 127Q57 114 60 84Z"></path>
+    <path id="torso" d="M0 214Q2 166 44 150Q72 140 100 140T156 150Q198 166 200 214Z"></path>
+    <clipPath id="face-clip"><use href="#face"></use></clipPath>
+    <clipPath id="torso-clip"><use href="#torso"></use></clipPath>
+  </defs>
+
+  <!-- SKIN: neck -->
+  <path class="fill-skin-shade" d="M80 122H120V160H80Z"></path>
+  <path class="fill-skin" d="M106 141Q114 138 120 131V160H106Z"></path>
+
+  <!-- CLOTHING: V-neck T-shirt, slim neckline band -->
+  <g clip-path="url(#torso-clip)">
+    <use class="fill-shirt" href="#torso"></use>
+    <path class="fill-shirt-shade" d="M0 130H60Q40 166 48 220H0Z"></path>
+  </g>
+  <path class="fill-shirt-rib" d="M75 144.5Q83 160 101 177.5Q119 160 125.5 144.5Q124 142 120 141H80Q77 142 75 144.5Z"></path>
+  <path class="fill-skin-shade" d="M79 136Q83 154 101 173Q118 154 121 136Z"></path>
+  <path class="fill-skin" d="M106 141Q114 138 120 131L121 136Q118 154 106 167.5Z"></path>
+
+  <!-- SKIN: ears, face -->
+  <ellipse class="fill-skin-shade" cx="58.5" cy="99" rx="8.5" ry="11"></ellipse>
+  <ellipse class="fill-skin-lit" cx="141.5" cy="99" rx="8.5" ry="11"></ellipse>
+  <ellipse class="fill-skin" cx="140" cy="100" rx="7.5" ry="9.5"></ellipse>
+  <g clip-path="url(#face-clip)">
+    <rect class="fill-skin-lit" x="50" y="45" width="100" height="100"></rect>
+    <use class="fill-skin" href="#face" x="-4" y="1"></use>
+    <path class="fill-skin-shade" d="M50 45H69Q58 104 84 142H50Z"></path>
+  </g>
+  <g class="fill-accent" opacity=".16">
+    <circle cx="76" cy="121" r="7"></circle>
+    <circle cx="125" cy="121" r="7"></circle>
+  </g>
+
+  <!-- FACE: brows, nose, mouth -->
+  <g class="fill-none stroke-hair" stroke-width="4" stroke-linecap="round">
+    <path d="M71.5 80.5Q79.5 76 88.5 79M111.5 79Q120.5 76 128.5 80.5"></path>
+  </g>
+  <path class="fill-skin-shade" d="M100 106Q106 115 100.5 116.5Q96 117 94.5 114.5Q100 114 100 106Z"></path>
+  <path class="fill-none stroke-lip" stroke-width="3" stroke-linecap="round" d="M88 124.5Q100.5 134 113 124"></path>
+
+  <!-- EYES, over the lens tint -->
+  <g class="fill-white" opacity=".2">
+    <circle cx="80" cy="102" r="16.5"></circle>
+    <circle cx="120" cy="102" r="16.5"></circle>
+  </g>
+  <g class="fill-hair">
+    <ellipse cx="81.5" cy="103" rx="4" ry="5.2"></ellipse>
+    <ellipse cx="118.5" cy="103" rx="4" ry="5.2"></ellipse>
+  </g>
+  <g class="fill-none stroke-hair" stroke-width="1.8" stroke-linecap="round">
+    <path d="M74.5 99Q81.5 93 88.5 98.5M111.5 98.5Q118.5 93 125.5 99"></path>
+  </g>
+  <g class="fill-white">
+    <circle cx="83" cy="101.5" r="1.3"></circle>
+    <circle cx="120" cy="101.5" r="1.3"></circle>
+  </g>
+
+  <!-- GLASSES -->
+  <g class="fill-none stroke-gold" stroke-width="2.6" stroke-linecap="round">
+    <path d="M96 99Q100 94.5 104 99M63.5 98L57 95M136.5 98L143 95"></path>
+  </g>
+  <g class="fill-none stroke-ink" stroke-width="2.6">
+    <circle cx="80" cy="102" r="16.5"></circle>
+    <circle cx="120" cy="102" r="16.5"></circle>
+  </g>
+
+  <!-- HAIR: cropped sides, then the full top with its fringe -->
+  <path class="fill-hair-side" d="M55 66H68Q62 78 62 92L57 90Q53 78 55 66ZM145 66H132Q138 78 138 92L143 90Q147 78 145 66Z"></path>
+  <path class="fill-hair" d="M54 82Q44 48 70 32Q100 14 132 31Q156 46 146 82Q143 74 139 67Q138 75 131 81Q131 73 127 66Q124 72 115 76Q116 73 112 66Q107 74 99 78Q100 70 96 63Q92 72 80 76Q82 74 78 67Q73 77 64 82Q65 75 62 69Q59 76 54 82Z"></path>
+  <path class="fill-hair-lit" d="M66 53Q80 38 103 38Q122 38 134 49L130 56Q125 49 118 47L113 56Q108 46 100 46L92 56Q89 47 82 49L72 58Q72 53 66 53Z"></path>
+  <path class="fill-accent-lit" d="M132 31Q156 46 146 82Q144.5 78 143 75Q150 48 128 32Q124 29 119 26.5Q126 27.5 132 31Z"></path>
+</svg>

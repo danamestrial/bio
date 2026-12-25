@@ -63,6 +63,21 @@
   --color-bloom-shade: #e2609f;
   --color-bloom-deep: #b03a86;
 
+  /* pale glass of the controls */
+  --color-frost: #fffaf3;
+
+  /* portrait */
+  --color-skin-lit: #ffe6c9;
+  --color-skin: #f9cba3;
+  --color-skin-shade: #df9d7f;
+  --color-lip: #b4585c;
+  --color-hair-lit: #5a6ba3;
+  --color-hair: #1c2342;
+  --color-hair-side: #4a4a6b;
+  --color-shirt: #fbf9ff;
+  --color-shirt-rib: #d3cfee;
+  --color-shirt-shade: #c8c4e8;
+
   /* second foliage colour (autumn) */
   --color-gold-lit: #ffdc6e;
   --color-gold: #f7a62b;
@@ -203,8 +218,83 @@
   animation-duration: 350ms;
 }
 
-html,
-body {
-  height: 100%;
+/* Diameter of the centred portrait button, and the radius of the arc its
+   satellites sit on: portrait edge, half a 44px control, then the gap. */
+:root {
+  --portrait-size: clamp(135px, 21.6vmin, 216px);
+  --dock-size: 52px; /* portrait once scrolled */
+  --arc: calc(var(--portrait-size) / 2 + 22px + clamp(14px, 2vmin, 20px));
+}
+
+/* Pale frosted glass, like the portrait's circle: the greeting, and as `glass`
+   every small control. 50% is the least that keeps ink text at 4.5:1 over the darkest branches. */
+@utility frost {
+  @apply rounded-full border border-white/70 bg-frost/50 text-ink ring-1 ring-ink/30 backdrop-blur-xs;
+}
+@utility glass {
+  @apply frost cursor-pointer transition hover:border-white hover:bg-frost/80 focus-visible:ring-4 focus-visible:ring-ink focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none;
+}
+
+/* The two arcs around the portrait, tucked behind it (out of the tab order too)
+   until the menu opens. Per item: --i is its turn, --from where it hides. */
+.orbit {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(var(--from));
+  transition:
+    transform 260ms ease-in,
+    opacity 200ms ease-in,
+    visibility 260ms,
+    background-color 150ms,
+    border-color 150ms;
+}
+[data-open] .orbit {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 480ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 70ms),
+    opacity 360ms ease-out calc(var(--i) * 70ms),
+    visibility 0s,
+    background-color 150ms,
+    border-color 150ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu .orbit {
+    transform: none;
+    transition: none;
+  }
+}
+@media (scripting: none) {
+  .orbit {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The scene behind the text: blur radius, brightness, and how much ink goes on top.
+   At these values white/92 text keeps 4.5:1 even over winter snow. */
+:root {
+  --veil-blur: 14px;
+  --veil-dim: 0.53;
+  --veil-tint: 26%;
+}
+
+/* Blocks below the fold wait here until scripts/motion.ts sees them arrive. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-rise] {
+    transition:
+      opacity 700ms ease-out,
+      transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  [data-below] {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+html {
+  color-scheme: dark;
   background: var(--color-sky-plum);
 }

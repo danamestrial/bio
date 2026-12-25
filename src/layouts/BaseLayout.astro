@@ -23,6 +23,13 @@ const ogImage = new URL('/og.png', Astro.site).href;
     <script is:inline define:vars={{ seasonByMonth }}>
       document.documentElement.dataset.season = seasonByMonth[new Date().getMonth()];
     </script>
+    <!-- A refresh starts at the top; motion.ts handles Back and Forward. -->
+    <script is:inline>
+      history.scrollRestoration = 'manual';
+      // The browser jumps to a #hash even so, hence loading the page again without it.
+      if (location.hash && performance.getEntriesByType('navigation')[0]?.type === 'reload')
+        location.replace(location.pathname + location.search);
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />

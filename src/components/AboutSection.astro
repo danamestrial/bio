@@ -1,0 +1,89 @@
+---
+import type { Profile } from '../types/profile';
+import Section from './Section.astro';
+import Tags from './Tags.astro';
+
+interface Props {
+  profile: Profile;
+}
+const { about, skills, experience, education, awards, spokenLanguages, resumeUrl, ui } = Astro.props.profile;
+---
+
+<Section id="about" title={ui.about}>
+  <p data-rise class="leading-relaxed text-white/95">{about}</p>
+  <dl data-rise class="mt-6 grid gap-x-6 text-sm leading-relaxed sm:grid-cols-[auto_1fr] sm:gap-y-2">
+    {
+      skills.map((group) => (
+        <>
+          <dt class="font-medium not-first:mt-2 sm:not-first:mt-0">{group.category}</dt>
+          <dd class="text-white/92">{group.items.join(', ')}</dd>
+        </>
+      ))
+    }
+  </dl>
+
+  <section aria-labelledby="experience-title" class="mt-16">
+    <h3 id="experience-title" data-rise class="text-xl font-semibold">{ui.experience}</h3>
+    <ol class="mt-5 ml-1.5 space-y-10 border-l border-white/25">
+      {
+        experience.map((job) => (
+          <li data-rise class="relative pl-6">
+            <span
+              aria-hidden="true"
+              class:list={['absolute left-0 -translate-x-1/2 rounded-full', job.featured ? 'top-2 size-3 bg-accent-lit' : 'top-2 size-2 bg-stone-lit']}
+            />
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+              <h4 class:list={['font-semibold', job.featured ? 'text-lg' : 'text-base text-white/95']}>{job.company}</h4>
+              <span class="text-sm text-white/92">{job.location}</span>
+            </div>
+            <ul class="mt-1 text-sm">
+              {job.roles.map((role) => (
+                <li class="flex flex-wrap justify-between gap-x-4">
+                  <span class="font-medium text-white/95">{role.title}</span>
+                  <time datetime={role.start} class="text-white/92 tabular-nums">{role.period}</time>
+                </li>
+              ))}
+            </ul>
+            <p class:list={['mt-2 leading-relaxed', job.featured ? 'text-white/95' : 'text-sm text-white/92']}>{job.summary}</p>
+            <Tags items={job.skills} />
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section aria-labelledby="education-title" data-rise class="mt-16">
+    <h3 id="education-title" class="text-xl font-semibold">{ui.education}</h3>
+    <div class="mt-4 grid gap-6 text-sm leading-relaxed sm:grid-cols-2 sm:gap-8">
+      {
+        education.map((e) => (
+          <div>
+            <h4 class="text-base font-semibold">{e.degree}</h4>
+            <p class="mt-1 text-white/95">{e.institution}</p>
+            <p class="text-white/92">{e.location}, {e.period}</p>
+          </div>
+        ))
+      }
+      {
+        awards.map((a) => (
+          <div>
+            <h4 class="text-base font-semibold">{a.title}</h4>
+            <p class="mt-1 text-white/95">{a.description}</p>
+            <p class="text-white/92">{a.period}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <div data-rise class="mt-12 flex flex-wrap items-center justify-between gap-4 text-sm">
+    <p><span class="font-medium">{ui.spokenLanguages}</span> <span class="text-white/92">{spokenLanguages.join(', ')}</span></p>
+    <a
+      href={resumeUrl}
+      download
+      class="inline-flex h-11 items-center rounded-full bg-accent-lit px-5 font-semibold text-ink transition hover:bg-glow focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white motion-reduce:transition-none"
+    >
+      {ui.resume}
+    </a>
+  </div>
+</Section>

@@ -26,7 +26,7 @@ const turn = (n: number) => Array.from({ length: n }, (_, i) => (360 / n) * i);
   data-label-summer={labels.summer}
   data-label-autumn={labels.autumn}
   data-label-winter={labels.winter}
-  class="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 grid size-12 cursor-pointer place-items-center rounded-full border border-white/45 bg-ink/45 text-white backdrop-blur-xs transition hover:border-white/80 hover:bg-ink/65 focus-visible:ring-4 focus-visible:ring-ink focus-visible:outline-2 focus-visible:outline-white active:scale-92 motion-reduce:transition-none"
+  class="fixed top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-30 glass grid size-12 place-items-center active:scale-92"
 >
   <svg {...icon} data-in="spring">
     {turn(5).map((a) => <path transform={`rotate(${a} 12 12)`} d="M12 10C8.6 7.6 8.8 4 10.4 2.6L12 4L13.6 2.6C15.2 4 15.4 7.6 12 10Z" />)}

@@ -24,7 +24,9 @@ npm run preview  # preview the production build
 
 ```
 src/
-  components/   # Scene (home illustration + parallax), Canopy, Pagoda, SeasonButton
+  components/   # Scene (home illustration + parallax), Canopy, Pagoda, SeasonButton, PortraitButton (+ menu), Avatar, Greeting,
+                # ContactLinks, CopyStatus, Section, AboutSection, ProjectsSection, Footer, Tags
+  scripts/      # motion.ts — parallax, scroll blur and the docking portrait
   layouts/      # BaseLayout — <head> and SEO tags
   pages/        # index.astro — composes the single page
   data/         # profile.ts — all content, the single source of truth; seasons.ts — month to season

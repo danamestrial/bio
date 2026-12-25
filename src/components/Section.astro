@@ -1,0 +1,17 @@
+---
+// A block of the page below the first screen, on the blurred scene.
+interface Props {
+  id: string;
+  title: string;
+}
+const { id, title } = Astro.props;
+---
+
+<!-- Focusable so that in-page links move the keyboard here too. The top padding
+     clears the docked portrait. -->
+<section id={id} tabindex="-1" aria-labelledby={`${id}-title`} class="pt-28 pb-16 outline-none sm:pb-24">
+  <h2 id={`${id}-title`} data-rise class="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
+  <div class="mt-8">
+    <slot />
+  </div>
+</section>

@@ -12,6 +12,7 @@ const { labels } = Astro.props;
 
 // Parallax: max horizontal shift in px per layer, vertical is half of it.
 // `.layer` bleeds 32px / 16px past the viewport, so keep these below 32.
+// Scrolling also lifts each layer in proportion (LIFT in scripts/motion.ts).
 const depth = {
   sun: 2,
   clouds: 4,
@@ -75,6 +76,7 @@ const petalsNear = [
 ---
 
 <div
+  id="scene"
   class="scene"
   role="img"
   aria-label={labels.spring}
@@ -193,8 +195,8 @@ const petalsNear = [
     </g>
     <g data-in="spring winter">
     {[
-      ['a', 470, 470, 1, 1],
-      ['b', 690, 372, 0.8, 1],
+      ['a', 420, 430, 0.8, 0.8],
+      ['b', 804, 326, 0.8, 0.9],
       ['a', 1500, 420, -0.8, 0.8],
       ['b', 1690, 330, -1, 1],
       ['b', 200, 350, 1.1, 1.1],
@@ -215,7 +217,7 @@ const petalsNear = [
       )}
     </g>
     <g class="fill-sky-plum" data-in="spring summer">
-      {[[800, 330, 0.9, -6], [836, 312, 0.7, 8], [768, 306, 0.6, 0], [1235, 338, 0.7, 6], [1262, 352, 0.5, -8]].map(
+      {[[730, 350, 0.9, -6], [766, 334, 0.7, 8], [698, 326, 0.6, 0], [1235, 338, 0.7, 6], [1262, 352, 0.5, -8]].map(
         ([x, y, s, r]) => <use href="#bird" transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />
       )}
     </g>
@@ -244,6 +246,7 @@ const petalsNear = [
         <stop offset=".92" stop-color="var(--color-mist)" stop-opacity=".75"></stop>
       </linearGradient>
     </defs>
+    <g class="fuji">
     <g clip-path="url(#fuji)">
       <rect class="fill-fuji" x="100" y="380" width="1600" height="440"></rect>
       <g class="fill-snow stroke-snow">
@@ -261,6 +264,7 @@ const petalsNear = [
       </g>
       <use class="fill-fuji-gully" href="#gullies" data-in="summer winter"></use>
       <rect x="100" y="380" width="1600" height="440" fill="url(#mist)"></rect>
+    </g>
     </g>
   </svg>
 
@@ -367,6 +371,7 @@ const petalsNear = [
       )}
     </g>
 
+    <g class="torii">
     <g transform="translate(872 900)">
       <use href="#torii" transform="scale(1.1 -.66)" opacity=".5"></use>
       <g class="fill-water-mid">
@@ -385,6 +390,7 @@ const petalsNear = [
         <path d="M-137 -207Q-70 -190 0 -190T137 -207Q143 -224 126 -223Q60 -209 0 -209T-126 -223Q-143 -224 -137 -207Z"></path>
         <path d="M-99 -138Q-103 -149 -92 -149H-72V-138Q-86 -135 -99 -138ZM-49 -138V-148H-10V-138Q-30 -134 -49 -138ZM10 -138V-148H49V-138Q30 -134 10 -138ZM72 -138V-149H92Q103 -149 99 -138Q86 -135 72 -138Z"></path>
       </g>
+    </g>
     </g>
   </svg>
 
@@ -587,6 +593,9 @@ const petalsNear = [
         <Canopy sun={1} tones={snow} puffs={[[30, 1016, 56], [106, 1040, 44], [164, 1058, 30]]} />
         <Canopy sun={-1} tones={snow} puffs={[[1890, 1006, 60], [1812, 1038, 44], [1752, 1056, 30]]} />
       </g>
+      <!-- soil below the frame, for when scrolling lifts the layer -->
+      <rect class="fill-ink" y="1079" width="1920" height="400" data-in="spring summer autumn"></rect>
+      <rect class="fill-bank" y="1079" width="1920" height="400" data-in="winter"></rect>
     </svg>
 
     <svg class="branch left-0 [--w:40vw]" viewBox="0 0 700 460">
@@ -692,11 +701,23 @@ const petalsNear = [
   </div>
 </div>
 
+<!-- Blurs and tints the scene; only its opacity follows the scroll. -->
+<div id="veil" class="veil pointer-events-none fixed inset-0"></div>
+
 <style>
   .scene {
-    position: relative;
-    height: 100svh;
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh; /* covers the strip a phone's address bar leaves behind */
     overflow: hidden;
+  }
+
+  /* Tuning: --veil-* in global.css. */
+  .veil {
+    visibility: hidden;
+    opacity: 0;
+    background: color-mix(in srgb, var(--color-ink) var(--veil-tint), transparent);
+    backdrop-filter: blur(var(--veil-blur)) brightness(var(--veil-dim)) saturate(1.6);
   }
 
   /* Bleeds past the viewport so parallax never exposes an edge. */
@@ -705,13 +726,19 @@ const petalsNear = [
     top: -16px;
     left: -32px;
     width: calc(100% + 64px);
-    height: calc(100% + 32px);
+    height: calc(100svh + 32px);
     will-change: transform;
   }
   .layer > .layer {
     inset: 0;
     width: 100%;
     height: 100%;
+    overflow: visible; /* shows the soil below the frame */
+  }
+
+  /* Mt Fuji's offset, in artwork units: clears the centred portrait button. */
+  .fuji {
+    transform: translateX(-215px);
   }
 
   .sun {
@@ -726,6 +753,10 @@ const petalsNear = [
 
   /* Ultrawide crops the top: keep the branches clear of the trees below. */
   @media (min-aspect-ratio: 2/1) {
+    /* The portrait button sits lower in the artwork here; keep the torii whole. */
+    .torii {
+      transform: translateX(-235px);
+    }
     .branch {
       width: 44svh;
     }
@@ -733,6 +764,9 @@ const petalsNear = [
 
   /* Narrow screens crop the sides: slide the framing elements into view. */
   @media (max-aspect-ratio: 1/1) {
+    .fuji {
+      transform: translateX(-150px);
+    }
     .hill-left,
     .bank-left {
       transform: translateX(170px);
@@ -743,6 +777,9 @@ const petalsNear = [
     }
   }
   @media (max-aspect-ratio: 2/3) {
+    .fuji {
+      transform: translateX(-95px);
+    }
     .hill-left {
       transform: translateX(120px);
     }
@@ -786,6 +823,9 @@ const petalsNear = [
       transform: rotate(110deg) translateX(24px);
     }
   }
+  .scene[data-still] .petal {
+    animation-play-state: paused;
+  }
   @media (prefers-reduced-motion: reduce) {
     .petal {
       animation-play-state: paused;
@@ -794,53 +834,5 @@ const petalsNear = [
 </style>
 
 <script>
-  const EASE_MS = 220; // time constant of the follow; larger = lazier
-  const layers = [...document.querySelectorAll<HTMLElement | SVGElement>('[data-depth]')].map((el) => ({
-    el,
-    depth: Number(el.dataset.depth),
-  }));
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-
-  // Pointer offset from the viewport centre, each axis -1..1.
-  const target = { x: 0, y: 0 };
-  const current = { x: 0, y: 0 };
-  let frame = 0;
-  let last = 0;
-
-  function tick(now: number) {
-    const k = 1 - Math.exp(-(now - last) / EASE_MS);
-    last = now;
-    const dx = target.x - current.x;
-    const dy = target.y - current.y;
-    const settled = Math.abs(dx) + Math.abs(dy) < 0.002;
-    current.x = settled ? target.x : current.x + dx * k;
-    current.y = settled ? target.y : current.y + dy * k;
-    for (const { el, depth } of layers) {
-      // Opposite to the pointer, as if leaning to look that way.
-      el.style.transform = `translate3d(${-current.x * depth}px, ${(-current.y * depth) / 2}px, 0)`;
-    }
-    frame = settled ? 0 : requestAnimationFrame(tick);
-  }
-
-  function aim(x: number, y: number) {
-    target.x = x;
-    target.y = y;
-    if (!frame) {
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
-    }
-  }
-
-  addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || reduced.matches) return;
-    aim((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
-  });
-  document.documentElement.addEventListener('pointerleave', () => aim(0, 0));
-  reduced.addEventListener('change', () => {
-    if (!reduced.matches) return;
-    cancelAnimationFrame(frame);
-    frame = 0;
-    Object.assign(current, { x: 0, y: 0 });
-    aim(0, 0);
-  });
+  import '../scripts/motion';
 </script>
