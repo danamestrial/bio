@@ -73,7 +73,16 @@
 
   <!-- HAIR: cropped sides, then the full top with its fringe -->
   <path class="fill-hair-side" d="M55 66H68Q62 78 62 92L57 90Q53 78 55 66ZM145 66H132Q138 78 138 92L143 90Q147 78 145 66Z"></path>
-  <path class="fill-hair" d="M54 82Q44 48 70 32Q100 14 132 31Q156 46 146 82Q143 74 139 67Q138 75 131 81Q131 73 127 66Q124 72 115 76Q116 73 112 66Q107 74 99 78Q100 70 96 63Q92 72 80 76Q82 74 78 67Q73 77 64 82Q65 75 62 69Q59 76 54 82Z"></path>
+  <!-- Dome and locks are separate on purpose: as one long path, Android GPUs garbled it
+       while the portrait shrank on scroll. The locks overlap the dome, so no seams. -->
+  <g class="fill-hair">
+    <path d="M54 82Q44 48 70 32Q100 14 132 31Q156 46 146 82Q143 74 139 67L127 66H112L96 63L78 67L62 69Q59 76 54 82Z"></path>
+    <path d="M139 67Q138 75 131 81Q131 73 127 66V58H139Z"></path>
+    <path d="M127 66Q124 72 115 76Q116 73 112 66V58H127Z"></path>
+    <path d="M112 66Q107 74 99 78Q100 70 96 63V55H112Z"></path>
+    <path d="M96 63Q92 72 80 76Q82 74 78 67V58H96Z"></path>
+    <path d="M78 67Q73 77 64 82Q65 75 62 69V58H78Z"></path>
+  </g>
   <path class="fill-hair-lit" d="M66 53Q80 38 103 38Q122 38 134 49L130 56Q125 49 118 47L113 56Q108 46 100 46L92 56Q89 47 82 49L72 58Q72 53 66 53Z"></path>
   <path class="fill-accent-lit" d="M132 31Q156 46 146 82Q144.5 78 143 75Q150 48 128 32Q124 29 119 26.5Q126 27.5 132 31Z"></path>
 </svg>

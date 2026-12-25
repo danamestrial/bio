@@ -66,6 +66,11 @@ const STEP = 32; // degrees between pills
     margin-block: 50svh;
   }
 
+  /* Shrinks as one picture instead of being redrawn every frame; redrawn once, crisp, when docked. */
+  #portrait:not([data-docked]) {
+    will-change: transform, scale;
+  }
+
   .pulse {
     animation: pulse 3.6s ease-out infinite;
   }
