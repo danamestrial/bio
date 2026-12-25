@@ -1,7 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="28" fill="#0a0b0d"/>
-  <text x="50%" y="50%" dy="2"
-    font-family="'Space Grotesk', ui-sans-serif, system-ui, sans-serif"
-    font-size="84" font-weight="700"
-    fill="#c5f24d" text-anchor="middle" dominant-baseline="central">C</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- On a 2-unit grid, so edges stay crisp at 16px. -->
+  <rect width="32" height="32" rx="7" fill="#43176a"/>
+  <circle cx="16" cy="14" r="12" fill="#ffe08a"/>
+  <g fill="#e23d14">
+    <path d="M8 11h4v17H8zM20 11h4v17h-4zM6 16h20v2H6z"/>
+    <path d="M3 8q13 2 26 0l-2 4H5z"/>
+  </g>
 </svg>

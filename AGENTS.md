@@ -32,7 +32,8 @@ The scene is a fixed backdrop behind a normally scrolling page: a 100svh first s
 ## SEO / deploy
 
 - Deployed URL is set as `site` in `astro.config.mjs` (`https://chayapolb.me`) — drives canonical, OG image URL, sitemap, and `robots.txt`.
-- `public/og.png` is a **static** social-preview image; regenerate it if the name/headline changes.
+- `public/og.png` is a **static** social-preview image; regenerate it if the name/headline changes: open the built page in spring at 1200x630, hide the controls, petals and torii, centre the sun and a 250px portrait at y 210, add an ink fade with the name and headline at the bottom, and screenshot at 2x, scaled down.
+- `favicon.ico` (16/32/48) and `apple-touch-icon.png` (180, square corners) are rendered from `public/favicon.svg`; bump `?v=` in `BaseLayout.astro` when they change.
 
 ## Development
 
