@@ -43,8 +43,12 @@ export function whenAway(fn: typeof onAway) {
 
 function measure() {
   const css = getComputedStyle(dock);
-  screen = parseFloat(css.marginTop) * 2;
-  travel = screen / 2 - parseFloat(css.top);
+  const height = parseFloat(css.marginTop) * 2;
+  // A collapsed or hidden window has no height. Dividing by it gives NaN, which would
+  // stick in `current` and hide the greeting and menu for good. Wait for the next resize.
+  if (!height) return;
+  screen = height;
+  travel = Math.max(1, screen / 2 - parseFloat(css.top));
   docked = parseFloat(css.getPropertyValue('--dock-size')) / portrait.offsetWidth;
 }
 
