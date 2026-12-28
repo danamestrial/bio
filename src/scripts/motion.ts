@@ -1,5 +1,6 @@
 // The page's one animation loop: pointer and scroll parallax, the veil that
 // blurs the scene, and the portrait shrinking into its dock. Sleeps when idle.
+// The face inside the portrait moves by itself, with CSS transitions: Avatar.astro.
 const POINTER_MS = 220; // time constant of the pointer follow; larger = lazier
 const SCROLL_MS = 70; // same for scrolling; softens wheel steps and the Back button
 const LIFT = 2.8; // scroll parallax: px a layer rises over the first screen, per unit of depth
